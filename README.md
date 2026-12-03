@@ -10,7 +10,7 @@ and evaluator are shared by all method packages.
     data/manifests/             Selected source-file manifests (paths only)
     docs/                       Protocol, provenance, team contracts, AI-use log
     src/gemstone_trends/         Shared data and scoreboard code
-    src/g1/ src/g2/ src/g3/     Stable method-package boundaries
+    src/g1/ src/g2/ src/g3/  src/g3-II   Stable method-package boundaries
     scripts/                    Thin command-line entry points
     splits/                     Fixed class order and canonical split CSV
     results/                    Generated predictions, tables, figures, audits
@@ -87,3 +87,66 @@ docs/g2_reproduction_report.md. Regenerate the report after evaluation with:
 See docs/experiment_protocol.md for the split and prediction contracts,
 docs/data_provenance.md for dataset limits, and docs/ai_usage_log.md for the
 coursework production record.
+
+## G3-II: fine-tuned deep networks (`src/g3-II/g3_train.py`)
+
+A second G3 implementation. It fine-tunes ImageNet-pretrained DenseNet169, ConvNeXt-Small and MobileNetV2
+on the shared Chow 68-class split, with an optional CBAM attention block on ConvNeXt. It is a
+re-implementation from the description in Kamatar et al. (2025), not the authors' code. Hyper-parameters the
+paper does not give (epochs, learning rates, batch size, unfrozen layers, augmentation) are our own choices.
+Output files are prefixed `g3ii_` so they do not collide with `src/g3`.
+
+### Setup
+Run all commands from the repository root.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install numpy pandas pillow torch torchvision
+```
+
+Put the gemstone images under `data/images/` (git-ignored) so that `data/images/train/...` and
+`data/images/test/...` exist. The script reads `splits/chow68.csv` and `splits/classes.txt`
+and checks at start-up that every image file is found.
+
+### Run
+Quick check (1 epoch per stage, about a few minutes on CPU):
+
+```powershell
+python src/g3-II/g3_train.py --model densenet169 --epochs_a 1 --epochs_b 1
+```
+
+Full run, one model and one seed:
+
+```powershell
+python src/g3-II/g3_train.py --model densenet169 --seed 0
+```
+
+Models: `densenet169`, `convnext_small`, `mobilenet_v2` (and `densenet201`).
+Attention ablation: `--model convnext_small --cbam`.
+
+All models, seeds 0 to 4 (a GPU is strongly recommended, for example Google Colab):
+
+```powershell
+foreach ($m in "densenet169","convnext_small","mobilenet_v2") {
+  foreach ($s in 0..4) { python src/g3-II/g3_train.py --model $m --seed $s }
+}
+foreach ($s in 0..4) { python src/g3-II/g3_train.py --model convnext_small --cbam --seed $s }
+```
+
+Options: `--seed`, `--val_fold` (0 to 4), `--img_root` (default `data/images`), `--bs` (32),
+`--epochs_a` (5), `--epochs_b` (25), `--patience` (5).
+
+### Method
+Stage A trains only the new 68-way head. Stage B also unfreezes the deepest layers, with early
+stopping on validation loss. SGD for DenseNet and ConvNeXt, RMSprop for MobileNetV2. Input is 224 x 224 RGB
+with ImageNet normalisation; augmentation is crop, flip, rotation and brightness/contrast jitter
+(no hue or saturation jitter). One training fold is held out for validation; the test set is scored once,
+with the model chosen on validation.
+
+### Output
+- `results/preds/g3ii_<model>[_cbam]_rgb_s<seed>.csv`: `path, true, where` (`oof` or `test`) and one
+  probability per class, in the order of `splits/classes.txt`.
+- `models/g3ii_<model>[_cbam]_rgb_s<seed>.pt`: saved weights (git-ignored).
+
+Score the prediction files with the shared scoreboard (`report.py`).
