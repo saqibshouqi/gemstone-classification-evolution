@@ -79,6 +79,20 @@ def load_split(csv_path, classes_txt):
     return df, classes
 
 
+def resolve_image(data_root, path, cls, split) -> Path:
+    """Find an image named by the split file's `path` column.
+
+    The team's split uses the Kaggle layout ("Gem Stone Images Dataset/train/<Class>/x.jpg"),
+    while the hybchow/gems clone keeps the same images in "<split>_selected/<Class>/x.jpg".
+    Try the path as written first, then the clone layout (same file name).
+    """
+    p = Path(data_root) / path
+    if p.exists():
+        return p
+    alt = Path(data_root) / f"{split}_selected" / cls / Path(path).name
+    return alt if alt.exists() else p
+
+
 # --------------------------------------------------------------------------- masks
 def mask_path(mask_root, mode, split, cls, path_rel) -> Path:
     return Path(mask_root) / mode / split / cls / (Path(path_rel).stem + ".png")
@@ -128,9 +142,9 @@ def derive_published_masks(data_root, df, mask_root, threshold=10, max_cost=15.0
         sel_paths = list(g["path"])
         if not files:
             unmatched += len(sel_paths)
-            bad += sel_paths
+            bad += [(p, cls, split) for p in sel_paths]
             continue
-        sel_small = [_small(data_root / p) for p in sel_paths]
+        sel_small = [_small(resolve_image(data_root, p, cls, split)) for p in sel_paths]
         msk_small = [_small(p) for p in files]
         cost = np.full((len(sel_paths), len(files)), 1e3)
         for i, sm in enumerate(sel_small):
@@ -152,21 +166,20 @@ def derive_published_masks(data_root, df, mask_root, threshold=10, max_cost=15.0
         for i, p in enumerate(sel_paths):
             if i not in done:
                 unmatched += 1
-                bad.append(p)
+                bad.append((p, cls, split))
     print()
     if bad:
         # No usable masked partner (e.g. the repo's mask is blank). The authors kept every
         # test image whatever its mask looked like, so we do too: a whole-image mask, which
         # is also what G1 falls back to for an empty mask. Listed so it can be reported.
-        for p in bad:
-            sp, cl = p.split("/")[0].replace("_selected", ""), p.split("/")[1]
-            im = cv2.imread(str(data_root / p), cv2.IMREAD_COLOR)
+        for p, cl, sp in bad:
+            im = cv2.imread(str(resolve_image(data_root, p, cl, sp)), cv2.IMREAD_COLOR)
             if im is None:
                 continue
             dst = mask_path(mask_root, "published", sp, cl, p)
             dst.parent.mkdir(parents=True, exist_ok=True)
             cv2.imwrite(str(dst), np.full(im.shape[:2], 255, np.uint8))
-        print(f"WHOLE-IMAGE fallback mask written for {len(bad)} image(s): {bad[:10]}")
+        print(f"WHOLE-IMAGE fallback mask written for {len(bad)} image(s): {[b[0] for b in bad[:10]]}")
     return made, unmatched, worst
 
 
@@ -226,8 +239,9 @@ class FeatureStore:
             else:
                 paths = [None] * len(rows)
             res = Parallel(n_jobs=self.n_jobs)(
-                delayed(_extract_one)(self.data_root / rel, mp, mode, todo_keys, self.target_area, self.circ)
-                for (rel, _, _), mp in zip(rows, paths))
+                delayed(_extract_one)(resolve_image(self.data_root, rel, c, sp), mp, mode, todo_keys,
+                                      self.target_area, self.circ)
+                for (rel, c, sp), mp in zip(rows, paths))
             for (rel, _, _), (feats, fb) in zip(rows, res):
                 self.n_fallback += int(fb)
                 for k in todo_keys:
