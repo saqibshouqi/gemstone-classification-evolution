@@ -56,6 +56,41 @@ test_no_dup scores. The latter drops test images whose high-confidence
 duplicate group also contains a training image; the full-test result remains
 available alongside it.
 
+## G1: 2015 rebuild
+
+A re-implementation of the 2015 amber colour method (Sinkevicius et al.) on the
+shared split: stone mask, grey + HSV pixels, concentric 400-pixel rings, 16
+colour statistics per ring, a decision tree on rings with a vote per stone, and
+committees of 16 trees (random subsets or Half&Half). This is a method-transfer
+test on a different problem (68 gem varieties from web photos, not amber colour
+grades), not a reproduction of the paper's numbers; the paper's data and code
+are not public. See docs/g1_implementation.md for the mapping to the paper and
+the choices the paper leaves open, and docs/g1_handoff.md for hand-off notes.
+
+G1 needs OpenCV and G2's label-free masks. Build the masks once, then link
+G2's folder to the name G1 expects (PowerShell; on macOS/Linux use
+`ln -s g2_labelfree masks/labelfree`):
+
+    python -m pip install -r requirements-g1.txt
+    python -m pip install -e ".[g2]"
+    python -m g2.segmentation --modes saturation grey labelfree
+    New-Item -ItemType Junction -Path masks\labelfree -Target masks\g2_labelfree
+
+Run from the repository root. `--data-root .` is needed because the split's
+paths start with "Gem Stone Images Dataset/" (see the data policy above):
+
+    python -m tests.test_g1
+    python -m src.g1.run_g1 final --data-root . --mode labelfree --seeds 0 1 2 3 4 --models dt-allpix dt-rings400 random16-rings400 hh16-rings400
+    python scripts/check_predictions.py results/preds/g1_hh16-rings400_labelfree_s0.csv
+
+Top-1 on the 284-image test set, label-free masks, mean of 5 seeds
+(results/g1/final_labelfree.csv): all pixels one tree 42.8, 400-px rings one
+tree 59.8, 16 trees with random subsets 62.8, 16 trees with Half&Half 63.1.
+G1 uses the paper's fixed settings with no tuning. Three images have an empty
+label-free mask and fall back to the whole image. Tables in
+results/tables/g1_standin_split came from an earlier stand-in split and are not
+comparable. Not yet done: a run with the published (oracle) masks.
+
 ## G2: 2022 anchor
 
 Install G2's class-balancing dependency, then train the Random Forest anchor on
