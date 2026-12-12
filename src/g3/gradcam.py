@@ -16,6 +16,7 @@ from src.g3.train import get_case_insensitive_path
 
 
 def get_target_layers(model, model_name: str):
+    # Use each architecture's final convolutional feature block.
     if model_name == "densenet169":
         return [model.features.norm5]
     if model_name == "convnext_small":
@@ -28,6 +29,7 @@ def get_target_layers(model, model_name: str):
 
 
 def pick_diverse_top5(sub_df: pd.DataFrame) -> pd.DataFrame:
+    # Keep the highest-confidence row for five distinct ground-truth classes.
     sub_df = sub_df.sort_values("conf", ascending=False)
     selected, seen = [], set()
     for _, row in sub_df.iterrows():
@@ -65,6 +67,7 @@ def run_gradcam(args):
     model.load_state_dict(torch.load(args.checkpoint, map_location=device))
     model = model.to(device)
     model.eval()
+    # Grad-CAM requires gradients even though the model is in evaluation mode.
     for p in model.parameters():
         p.requires_grad = True
 
@@ -85,6 +88,7 @@ def run_gradcam(args):
                 rgb_float = np.float32(pil_img) / 255.0
                 input_tensor = eval_tf(pil_img).unsqueeze(0).to(device)
 
+                # Explain the model's predicted class for this image.
                 grayscale_cam = cam(
                     input_tensor=input_tensor,
                     targets=[ClassifierOutputTarget(int(item["pred_idx"]))],
