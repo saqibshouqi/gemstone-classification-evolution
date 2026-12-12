@@ -8,6 +8,21 @@ Needs: splits/chow68.csv (path,class,split,fold,dup_group), splits/classes.txt, 
 Writes: results/preds/g3ii_<model>[_cbam]_rgb_s<seed>.csv  (path,true,where,<68 probs>)
         models/g3ii_<model>[_cbam]_rgb_s<seed>.pt          (git-ignored)
 Test rows are scored ONCE, at the end, with the model chosen on the validation fold.
+
+Changes vs. original (improves val acc / stability, output format unchanged):
+  * Stage-A head LR 1e-2 -> 1e-3 (SGD) and MobileNet 1e-4 -> 1e-3
+  * Cosine-annealing schedule for Stage B (per parameter group)
+  * Checkpoint on val_acc (tie-break val_loss) instead of val_loss only
+  * Label smoothing 0.1 in CrossEntropyLoss
+  * RandomErasing(p=0.25) after ToTensor (still no hue/sat jitter)
+  * Test-time augmentation: identity + horizontal flip, averaged softmax
+  * Defaults rebalanced: epochs_a 5->10, epochs_b 25->40, patience 5->8
+    (so Stage A converges with the lower head LR and cosine has time to finish)
+
+    Run using:
+    python src/g3-II/g3_train.py --model densenet169 --seed 0 --val_fold 0 --epochs_a 3 --epochs_b 5
+    normal run:
+    python src/g3-II/g3_train.py --model densenet169 --seed 0 --val_fold 0
 """
 import argparse, os, random, copy
 import numpy as np, pandas as pd, torch, torch.nn as nn
@@ -22,9 +37,9 @@ p.add_argument('--val_fold', type=int, default=0)
 p.add_argument('--cbam', action='store_true')
 p.add_argument('--img_root', default='data/images')
 p.add_argument('--bs', type=int, default=32)
-p.add_argument('--epochs_a', type=int, default=5)
-p.add_argument('--epochs_b', type=int, default=25)
-p.add_argument('--patience', type=int, default=5)
+p.add_argument('--epochs_a', type=int, default=10)
+p.add_argument('--epochs_b', type=int, default=40)
+p.add_argument('--patience', type=int, default=8)
 a = p.parse_args()
 
 random.seed(a.seed); np.random.seed(a.seed); torch.manual_seed(a.seed); torch.cuda.manual_seed_all(a.seed)
@@ -43,9 +58,15 @@ train = trainall[trainall.fold != a.val_fold]
 print(f'device {dev} | train {len(train)} | val {len(val)} | test {len(test)}')
 
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
-tf_train = T.Compose([T.RandomResizedCrop(224, scale=(0.6, 1.0)), T.RandomHorizontalFlip(), T.RandomRotation(15),
-                      T.ColorJitter(brightness=0.2, contrast=0.2),  # no hue/saturation jitter: colour is the cue
-                      T.ToTensor(), T.Normalize(MEAN, STD)])
+tf_train = T.Compose([
+    T.RandomResizedCrop(224, scale=(0.6, 1.0)),
+    T.RandomHorizontalFlip(),
+    T.RandomRotation(15),
+    T.ColorJitter(brightness=0.2, contrast=0.2),  # no hue/saturation jitter: colour is the cue
+    T.ToTensor(),
+    T.RandomErasing(p=0.25, scale=(0.02, 0.15), value='random'),  # extra regularisation, colour-safe
+    T.Normalize(MEAN, STD),
+])
 tf_eval = T.Compose([T.Resize((224, 224)), T.ToTensor(), T.Normalize(MEAN, STD)])
 
 class DS(Dataset):
@@ -91,47 +112,71 @@ def build():
         last = list(m.features)[-3:]
     return m.to(dev), head, last
 
-def opt_for(m, head, last, stage):
+def opt_for(m, head, last, stage, epochs):
+    """Build the optimizer and (for Stage B) a cosine schedule.
+    head_lr is the LR actually used; the schedule is stepped once per epoch inside run_epochs."""
     for q in m.parameters(): q.requires_grad = False
     for q in head.parameters(): q.requires_grad = True
-    head_lr = 1e-4 if a.model == 'mobilenet_v2' else 1e-2
-    bb_lr = 1e-4 if a.model == 'mobilenet_v2' else 1e-3
+    # Stage-A head LR: 1e-3 for every backbone (was 1e-2, which overshot; MobileNet was 1e-4, too low).
+    head_lr = 1e-3
+    bb_lr   = 1e-4 if a.model == 'mobilenet_v2' else 1e-3
     if stage == 'A':
         groups = [{'params': list(head.parameters()), 'lr': head_lr}]
+        opt = (torch.optim.RMSprop(groups, weight_decay=1e-4)
+               if a.model == 'mobilenet_v2'
+               else torch.optim.SGD(groups, momentum=0.9, weight_decay=1e-4))
+        sched = None
     else:
         bb = [q for blk in last for q in blk.parameters()]
         for q in bb: q.requires_grad = True
-        groups = [{'params': list(head.parameters()), 'lr': head_lr}, {'params': bb, 'lr': bb_lr}]
-    if a.model == 'mobilenet_v2':
-        return torch.optim.RMSprop(groups, weight_decay=1e-4)
-    return torch.optim.SGD(groups, momentum=0.9, weight_decay=1e-4)
+        groups = [{'params': list(head.parameters()), 'lr': head_lr},
+                  {'params': bb,                   'lr': bb_lr}]
+        opt = (torch.optim.RMSprop(groups, weight_decay=1e-4)
+               if a.model == 'mobilenet_v2'
+               else torch.optim.SGD(groups, momentum=0.9, weight_decay=1e-4))
+        sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(1, epochs), eta_min=1e-6)
+    return opt, sched
 
 @torch.no_grad()
-def probs(m, d):
+def probs(m, d, tta=True):
+    """Softmax probabilities, optionally averaged over identity + horizontal flip."""
     m.eval(); out = []
-    for x, _ in loader(d, tf_eval, False): out.append(torch.softmax(m(x.to(dev)), 1).cpu())
+    for x, _ in loader(d, tf_eval, False):
+        x = x.to(dev)
+        p = torch.softmax(m(x), 1)
+        if tta:
+            p = p + torch.softmax(m(torch.flip(x, dims=[3])), 1)  # horizontal flip
+            p = p / 2.0
+        out.append(p.cpu())
     return torch.cat(out).numpy()
 
-def run_epochs(m, o, n, best, tag):
-    crit = nn.CrossEntropyLoss(); bad = 0
+def run_epochs(m, o, sched, n, best, tag):
+    crit = nn.CrossEntropyLoss(label_smoothing=0.1)
+    bad = 0
     for ep in range(n):
         m.train()
         for x, y in loader(train, tf_train, True):
             o.zero_grad(); crit(m(x.to(dev)), y.to(dev)).backward(); o.step()
-        pv = probs(m, val); yv = np.array([cid[c] for c in val['class']])
+        pv = probs(m, val)  # TTA used for val too, so checkpoint matches final scoring
+        yv = np.array([cid[c] for c in val['class']])
         vl = -np.log(pv[np.arange(len(yv)), yv] + 1e-9).mean(); acc = (pv.argmax(1) == yv).mean()
         print(f'{tag} ep{ep} val_loss {vl:.4f} val_acc {acc:.4f}', flush=True)
-        if vl < best['loss']:
-            best.update(loss=vl, state=copy.deepcopy(m.state_dict())); bad = 0
+        # Checkpoint on val_acc (tie-break on lower val_loss).
+        if (acc > best.get('acc', -1.0)) or (abs(acc - best.get('acc', -1.0)) < 1e-9 and vl < best['loss']):
+            best.update(loss=vl, acc=acc, state=copy.deepcopy(m.state_dict())); bad = 0
         else:
             bad += 1
             if tag == 'B' and bad >= a.patience: break
+        if sched is not None:
+            sched.step()
 
 model, head, last = build()
-best = {'loss': 1e9, 'state': None}
-run_epochs(model, opt_for(model, head, last, 'A'), a.epochs_a, best, 'A')   # stage A: new head (and CBAM) only
+best = {'loss': 1e9, 'acc': -1.0, 'state': None}
+opt_a, _       = opt_for(model, head, last, 'A', a.epochs_a)
+run_epochs(model, opt_a, None, a.epochs_a, best, 'A')   # stage A: new head (and CBAM) only
 model.load_state_dict(best['state'])
-run_epochs(model, opt_for(model, head, last, 'B'), a.epochs_b, best, 'B')   # stage B: unfreeze deeper layers
+opt_b, sched_b = opt_for(model, head, last, 'B', a.epochs_b)
+run_epochs(model, opt_b, sched_b, a.epochs_b, best, 'B')  # stage B: unfreeze deeper layers + cosine
 model.load_state_dict(best['state'])
 
 name = f"g3ii_{a.model}{'_cbam' if a.cbam else ''}_rgb_s{a.seed}"
@@ -139,7 +184,7 @@ os.makedirs('results/preds', exist_ok=True)
 os.makedirs('models', exist_ok=True)
 rows = []
 for where, d in (('oof', val), ('test', test)):
-    pr = probs(model, d)
+    pr = probs(model, d, tta=True)
     t = pd.DataFrame(pr, columns=classes); t.insert(0, 'where', where)
     t.insert(0, 'true', d['class'].values); t.insert(0, 'path', d['path'].values); rows.append(t)
 pd.concat(rows).to_csv(f'results/preds/{name}.csv', index=False)
