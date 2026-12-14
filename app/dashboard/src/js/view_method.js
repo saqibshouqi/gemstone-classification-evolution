@@ -53,6 +53,10 @@ GD.register("method", {
     root.appendChild(GD.card("Words used on this page", null,
       GD.el("dl", { class: "gloss" }, terms.map(([term, meaning]) => [GD.el("dt", { text: term }), GD.el("dd", { text: meaning })]))));
 
+    root.appendChild(GD.card("Where the data comes from", null, GD.el("ul", { class: "plain" },
+      item("Photos: the Gemstones Images dataset, kaggle.com/datasets/lsind18/gemstones-images. No licence was listed when we checked; they are shown for coursework only."),
+      item("Benchmark and split: Chow and Reyes-Aldasoro (2022), Minerals 12(1), 60, and github.com/hybchow/gems."))));
+
     const result = GD.el("div", { id: "selftest-result" });
     root.appendChild(GD.card("Checks behind the numbers", `data ${meta.fingerprint} · predictions as of commit ${meta.commit}`,
       GD.el("ul", { class: "plain" }, meta.checks.map((text) => item(text)),
