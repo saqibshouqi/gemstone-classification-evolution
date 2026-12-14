@@ -119,9 +119,8 @@ docs/g2_reproduction_report.md. Regenerate the report after evaluation with:
     python scripts/evaluate.py
     python scripts/render_g2_report.py
 
-See docs/experiment_protocol.md for the split and prediction contracts,
-docs/data_provenance.md for dataset limits, and docs/ai_usage_log.md for the
-coursework production record.
+See docs/experiment_protocol.md for the split and prediction contracts and
+docs/data_provenance.md for dataset limits.
 
 ## G3-II: fine-tuned deep networks (`src/g3-II/g3_train.py`)
 

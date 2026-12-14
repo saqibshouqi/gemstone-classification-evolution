@@ -8,9 +8,10 @@ import hashlib
 import os
 import re
 import statistics
+import sys
 from collections import defaultdict
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Mapping
 
 import numpy as np
 
@@ -25,6 +26,7 @@ from gemstone_trends.evaluation.metrics import (
     bootstrap_accuracy_interval,
     classification_metrics,
     exact_mcnemar,
+    paired_bootstrap_difference,
     risk_coverage_rows,
 )
 
@@ -38,6 +40,13 @@ MCNEMAR_COLUMNS = (
     "where", "mode", "arm_a", "model_a", "seed_a", "arm_b", "model_b", "seed_b",
     "a_correct_b_wrong", "a_wrong_b_correct", "discordant", "mcnemar_exact_p",
     "source_a", "source_b",
+)
+HEADLINE_PAIRS = (("g1", "g2"), ("g2", "g3"), ("g1", "g3"))
+HEADLINE_YEARS = {"g1": "2015", "g2": "2022", "g3": "2025"}
+HEADLINE_COLUMNS = (
+    "where", "arm_a", "model_a", "mode_a", "arm_b", "model_b", "mode_b", "seed", "n",
+    "accuracy_a", "accuracy_b", "difference_b_minus_a", "difference_ci_low", "difference_ci_high",
+    "a_correct_b_wrong", "a_wrong_b_correct", "mcnemar_exact_p",
 )
 
 
@@ -63,6 +72,116 @@ def _parse_name(path: Path) -> tuple[str, str, str, int]:
         )
     arm, model, mode, seed = match.groups()
     return arm, model, mode, int(seed)
+
+
+def split_by_contract(files: list[Path], explicit: set[Path]) -> tuple[list[Path], list[Path]]:
+    """Separate files found by scanning a folder into scoreable ones and badly named ones.
+
+    Files the caller named one by one are always kept, so a mistake there still raises.
+    """
+    keep: list[Path] = []
+    skipped: list[Path] = []
+    for path in files:
+        if FILENAME_PATTERN.fullmatch(path.stem) or path.resolve() in explicit:
+            keep.append(path)
+        else:
+            skipped.append(path)
+    return keep, skipped
+
+
+def _aligned_correct(entry: dict[str, object], reference: list[str]) -> np.ndarray:
+    positions = {path: index for index, path in enumerate(entry["paths"])}
+    if set(positions) != set(reference):
+        raise ValueError(f"{entry['source_file']}: headline runs do not cover the same images.")
+    return np.asarray(entry["correct"])[[positions[path] for path in reference]]
+
+
+def _headline_comparisons(
+    evaluated: list[dict[str, object]],
+    headline_models: Mapping[str, Mapping[str, str]],
+    *,
+    resamples: int,
+    seed: int,
+) -> list[dict[str, object]]:
+    """Compare the one agreed model per generation, even across different mask modes."""
+    runs: dict[tuple[str, str], dict[int, dict[str, object]]] = defaultdict(dict)
+    for entry in evaluated:
+        wanted = headline_models.get(str(entry["arm"]))
+        if wanted and entry["model"] == wanted["model"] and entry["mode"] == wanted["mode"]:
+            runs[(str(entry["where"]), str(entry["arm"]))][int(entry["seed"])] = entry
+
+    rows: list[dict[str, object]] = []
+    for where in ("test", "test_no_dup"):
+        for arm_a, arm_b in HEADLINE_PAIRS:
+            left, right = runs.get((where, arm_a), {}), runs.get((where, arm_b), {})
+            seeds = sorted(set(left) & set(right))
+            if not seeds:
+                continue
+            reference = list(left[seeds[0]]["paths"])
+            matrix_a = np.stack([_aligned_correct(left[s], reference) for s in seeds])
+            matrix_b = np.stack([_aligned_correct(right[s], reference) for s in seeds])
+            base = {
+                "where": where,
+                "arm_a": arm_a, "model_a": headline_models[arm_a]["model"], "mode_a": headline_models[arm_a]["mode"],
+                "arm_b": arm_b, "model_b": headline_models[arm_b]["model"], "mode_b": headline_models[arm_b]["mode"],
+                "n": len(reference),
+            }
+            for label, a, b in [*zip(seeds, matrix_a, matrix_b), ("mean", matrix_a, matrix_b)]:
+                difference, low, high = paired_bootstrap_difference(a, b, resamples=resamples, seed=seed)
+                row = {
+                    **base, "seed": label,
+                    "accuracy_a": float(np.mean(a)), "accuracy_b": float(np.mean(b)),
+                    "difference_b_minus_a": difference,
+                    "difference_ci_low": low, "difference_ci_high": high,
+                    "a_correct_b_wrong": "", "a_wrong_b_correct": "", "mcnemar_exact_p": "",
+                }
+                if label != "mean":
+                    a_only, b_only, p_value = exact_mcnemar(a, b)
+                    row.update(a_correct_b_wrong=a_only, a_wrong_b_correct=b_only, mcnemar_exact_p=p_value)
+                rows.append(row)
+    return rows
+
+
+def _headline_chart(
+    path: Path,
+    scoreboard: list[dict[str, object]],
+    headline_models: Mapping[str, Mapping[str, str]],
+) -> None:
+    """One point per generation (its agreed model), with that model's bootstrap interval."""
+    chosen: list[tuple[str, dict[str, object]]] = []
+    for arm in ("g1", "g2", "g3"):
+        wanted = headline_models.get(arm)
+        for row in scoreboard:
+            if (wanted and row["where"] == "test" and row["arm"] == arm
+                    and row["model"] == wanted["model"] and row["mode"] == wanted["mode"]):
+                chosen.append((arm, row))
+    if not chosen:
+        return
+    colors = {"g1": "#257de0", "g2": "#f47230", "g3": "#00b894"}
+    x_positions = {"g1": 130, "g2": 310, "g3": 490}
+    width, height, left, top, plot_width, plot_height = 600, 420, 70, 40, 480, 310
+    y_of = lambda value: top + plot_height * (1 - value)
+    chunks = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+        '<rect width="100%" height="100%" fill="white"/>',
+        f'<text x="{width/2}" y="22" text-anchor="middle" font-family="sans-serif" font-size="16">Top-1 accuracy, one agreed model per generation (test)</text>',
+    ]
+    for tick in range(0, 101, 20):
+        y = y_of(tick / 100)
+        chunks.append(f'<line x1="{left}" y1="{y:.1f}" x2="{left+plot_width}" y2="{y:.1f}" stroke="#e5e7eb"/>')
+        chunks.append(f'<text x="{left-10}" y="{y+4:.1f}" text-anchor="end" font-family="sans-serif" font-size="11">{tick}%</text>')
+    for arm, row in chosen:
+        x, mean = x_positions[arm], float(row["top1_accuracy_mean"])
+        low, high = float(row["bootstrap_95_low_mean"]), float(row["bootstrap_95_high_mean"])
+        chunks.append(f'<line x1="{x}" y1="{y_of(low):.1f}" x2="{x}" y2="{y_of(high):.1f}" stroke="{colors[arm]}" stroke-width="2"/>')
+        chunks.append(f'<circle cx="{x}" cy="{y_of(mean):.1f}" r="7" fill="{colors[arm]}"/>')
+        chunks.append(f'<text x="{x+14}" y="{y_of(mean)+4:.1f}" font-family="sans-serif" font-size="13">{mean:.1%}</text>')
+        chunks.append(f'<text x="{x}" y="{top+plot_height+22}" text-anchor="middle" font-family="sans-serif" font-size="12">{arm.upper()} · {HEADLINE_YEARS[arm]}</text>')
+        chunks.append(f'<text x="{x}" y="{top+plot_height+38}" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#4b5563">{row["model"]}</text>')
+    chunks.append(f'<text x="{width/2}" y="{height-12}" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#4b5563">Point = mean over seeds; bar = mean 95% bootstrap interval.</text>')
+    chunks.append('</svg>')
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(chunks) + "\n", encoding="utf-8")
 
 
 def _micro_metadata(rows: list[dict[str, object]]) -> tuple[list[str], np.ndarray, np.ndarray]:
@@ -153,6 +272,7 @@ def evaluate_files(
     ece_bins: int = 15,
     bootstrap_seed: int = 0,
     allow_partial: bool = False,
+    headline_models: Mapping[str, Mapping[str, str]] | None = None,
 ) -> dict[str, int]:
     classes = read_lines(classes_file)
     if len(classes) != 68 or len(set(classes)) != len(classes):
@@ -292,6 +412,13 @@ def evaluate_files(
     _write_csv(table_dir / "risk_coverage.csv", risk_rows)
     _write_csv(table_dir / "mcnemar_exact.csv", pairwise, columns=MCNEMAR_COLUMNS)
 
+    if headline_models:
+        headline = _headline_comparisons(
+            evaluated, headline_models, resamples=bootstrap_resamples, seed=bootstrap_seed
+        )
+        _write_csv(table_dir / "headline_comparisons.csv", headline, columns=HEADLINE_COLUMNS)
+        _headline_chart(figure_dir / "trend_headline_test.svg", scoreboard, headline_models)
+
     for where in ("test", "test_no_dup"):
         for mode in sorted({str(row["mode"]) for row in scoreboard if row["where"] == where}):
             mode_rows = [row for row in scoreboard if row["where"] == where and row["mode"] == mode]
@@ -324,9 +451,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     project = args.project_root.resolve()
     resolve = lambda path: path if path.is_absolute() else project / path
-    files = _prediction_files(
-        [resolve(path) for path in (args.paths or [Path(evaluation_config["prediction_directory"])])]
-    )
+    requested = [resolve(path) for path in (args.paths or [Path(evaluation_config["prediction_directory"])])]
+    explicit = {path.resolve() for path in requested if path.is_file()}
+    files, skipped = split_by_contract(_prediction_files(requested), explicit)
+    for path in skipped:
+        print(
+            f"warning: skipped {path.name}: not named <g1|g2|g3>_<model>_<mode>_s<seed>.csv",
+            file=sys.stderr,
+        )
+    if not files:
+        raise FileNotFoundError("No prediction files follow the naming contract.")
     table_dir = resolve(args.table_dir or Path(evaluation_config["table_directory"]))
     figure_dir = resolve(args.figure_dir or Path(evaluation_config["figure_directory"]))
     summary = evaluate_files(
@@ -344,11 +478,15 @@ def main(argv: list[str] | None = None) -> int:
         ece_bins=args.ece_bins if args.ece_bins is not None else int(evaluation_config["ece_bins"]),
         bootstrap_seed=args.bootstrap_seed,
         allow_partial=args.allow_partial,
+        headline_models=evaluation_config.get("headline_models"),
     )
     print("Scoreboard updated:")
     for key, value in summary.items():
         print(f"  {key}: {value}")
-    print(f"  table: {(table_dir / 'scoreboard.csv').relative_to(project).as_posix()}")
+    scoreboard_path = table_dir / "scoreboard.csv"
+    if scoreboard_path.is_relative_to(project):
+        scoreboard_path = scoreboard_path.relative_to(project)
+    print(f"  table: {scoreboard_path.as_posix()}")
     return 0
 
 

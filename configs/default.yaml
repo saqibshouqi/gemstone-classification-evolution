@@ -18,6 +18,11 @@ evaluation:
   prediction_directory: "results/preds"
   table_directory: "results/tables"
   figure_directory: "results/figures"
+  # The one model that stands for each generation in headline charts, tests and the dashboard.
+  headline_models:
+    g1: {model: "hh16-rings400", mode: "labelfree"}
+    g2: {model: "rf", mode: "labelfree"}
+    g3: {model: "mobilenetv2", mode: "rgb"}
 
 duplicate_audit:
   # Initial cutoffs; inspect the generated contact sheet and update these before reporting.
