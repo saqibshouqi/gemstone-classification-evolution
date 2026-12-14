@@ -24,7 +24,7 @@ function partOne(root) {
   const names = { "dt-allpix": "One tree, whole image", "pdt-allpix": "Pruned tree, whole image", "dt-rings400": "One tree, 400-px rings", "random16-rings400": "16 trees, random subsets", "hh16-rings400": "16 trees, Half&Half" };
   const rows = ladder.map((r) => ({ label: names[r.model] || r.model, value: r.cv_acc, colour: "var(--g1)", tip: [names[r.model] || r.model, `${GD.pct(r.cv_acc)} ± ${GD.num(r.cv_acc_std)} across folds`] }));
   root.appendChild(GD.card("Building the 2015 pipeline up, step by step", "cross-validation on the training photos, not the test set",
-    GD.chartBox("ladder", (box) => GD.barChart(box, { rows, max: 1 }))));
+    GD.chartBox("ladder", (box) => GD.barChart(box, { rows, max: 1, deltas: true }))));
 
   const order = ["all", "3200", "1600", "800", "400", "200"];
   const ringPoints = order.map((size, i) => [i, (ring.find((r) => r.ring_size === size) || {}).cv_acc]).filter((p) => p[1] !== undefined);
@@ -32,13 +32,13 @@ function partOne(root) {
   const series = (selection) => sizes.map((n, i) => [i, (committee.find((r) => r.selection === selection && Number(r.n_trees) === n) || {}).cv_acc]).filter((p) => p[1] !== undefined);
   root.appendChild(GD.el("div", { class: "grid cols-2" },
     GD.card("Smaller rings score higher", "one tree, cross-validation",
-      GD.chartBox("ring size", (box) => GD.lineChart(box, { height: 230, x: [-0.2, 5.2], y: [0.3, 0.8], yTicks: GD.ticks(0.3, 0.8, 0.1), xTicks: order.map((s, i) => [i, s === "all" ? "whole" : `${s} px`]), xLabel: "ring size", series: [{ colour: "var(--g1)", points: ringPoints, dots: true }],
+      GD.chartBox("ring size", (box) => GD.lineChart(box, { height: 230, x: [-0.2, 5.2], y: [0.3, 0.8], yTicks: GD.ticks(0.3, 0.8, 0.1), xTicks: order.map((s, i) => [i, s === "all" ? "whole" : `${s} px`]), xLabel: "ring size", series: [{ colour: "var(--g1)", points: ringPoints, dots: true, area: true }],
         tip: (i) => [order[i] === "all" ? "Whole image" : `${order[i]}-pixel rings`, `${GD.pct(ringPoints[i][1])} cross-validation accuracy`] })),
       GD.el("p", { class: "muted", text: "The final models use 400-px rings, although 200-px rings scored higher in cross-validation." })),
     GD.card("More trees help, by less each time", "400-px rings, cross-validation",
       GD.el("div", { class: "legend" }, GD.el("span", {}, GD.el("i", { class: "key line", style: "--c:var(--g1)" }), "Half&Half"), GD.el("span", {}, GD.el("i", { class: "key line", style: "--c:var(--text-3)" }), "random subsets (dashed)")),
       GD.chartBox("committee size", (box) => GD.lineChart(box, { height: 230, x: [-0.2, 5.2], y: [0.3, 0.8], yTicks: GD.ticks(0.3, 0.8, 0.1), xTicks: sizes.map((n, i) => [i, String(n)]), xLabel: "trees in the committee",
-        series: [{ colour: "var(--g1)", points: series("halfhalf"), dots: true }, { colour: "var(--text-3)", points: series("random"), dots: true, dash: "5 4" }],
+        series: [{ colour: "var(--g1)", points: series("halfhalf"), dots: true, area: true }, { colour: "var(--text-3)", points: series("random"), dots: true, dash: "5 4" }],
         tip: (i) => [`${sizes[i]} tree${sizes[i] > 1 ? "s" : ""}`, `Half&Half ${GD.pct(series("halfhalf")[i][1])}`, `Random ${GD.pct(series("random")[i][1])}`] })))));
 }
 

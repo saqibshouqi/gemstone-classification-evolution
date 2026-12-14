@@ -44,7 +44,8 @@ GD.dotChart = function (container, spec) {
   let y = 6;
   groups.forEach((group) => {
     if (group.title) {
-      GD.svg("text", { x: 0, y: y + 14, class: "group", text: group.title }, svg);
+      GD.svg("use", { href: "#gem", x: 0, y: y + 3, width: 14, height: 14, style: `color:${group.rows[0].colour}` }, svg);
+      GD.svg("text", { x: 20, y: y + 14, class: "group", text: group.title }, svg);
       y += headH;
     }
     group.rows.forEach((row) => {
@@ -57,8 +58,9 @@ GD.dotChart = function (container, spec) {
       if (row.lo !== undefined && row.hi !== undefined) {
         const a = x(Math.max(domain[0], row.lo));
         const b = x(Math.min(domain[1], row.hi));
+        GD.svg("line", { x1: a, x2: b, y1: cy, y2: cy, "stroke-width": 7, "stroke-linecap": "round", class: "pop", style: `stroke:${row.colour};opacity:.2` }, g);
         [[a, b, cy, cy], [a, a, cy - 4, cy + 4], [b, b, cy - 4, cy + 4]].forEach(([x1, x2, y1, y2]) => {
-          GD.svg("line", { x1, x2, y1, y2, "stroke-width": 2, style: `stroke:${row.colour};opacity:.55` }, g);
+          GD.svg("line", { x1, x2, y1, y2, "stroke-width": 1.6, class: "pop", style: `stroke:${row.colour};opacity:.7` }, g);
         });
       }
       if (row.ref !== undefined && row.ref !== null) {
@@ -68,7 +70,8 @@ GD.dotChart = function (container, spec) {
         GD.svg("circle", { cx: x(row.ring), cy, r: 4.5, "stroke-width": 2, style: `fill:none;stroke:${row.colour}` }, g);
       }
       if (row.value !== undefined && row.value !== null) {
-        GD.svg("circle", { cx: x(row.value), cy, r: 5.5, "stroke-width": 2, style: `fill:${row.colour};stroke:var(--surface)` }, g);
+        if (row.bold) GD.svg("circle", { cx: x(row.value), cy, r: 10, class: "pop", style: `fill:${row.colour};opacity:.18` }, g);
+        GD.svg("circle", { cx: x(row.value), cy, r: 5.8, "stroke-width": 2.2, class: "pop", style: `fill:${row.colour};stroke:var(--surface)` }, g);
         GD.svg("text", { x: width - 2, y: cy + 4, "text-anchor": "end", class: "val", text: format(row.value) }, g);
       } else if (row.ring !== undefined && row.ring !== null) {
         GD.svg("text", { x: width - 2, y: cy + 4, "text-anchor": "end", class: "val", text: format(row.ring) }, g);
@@ -89,6 +92,7 @@ GD.barChart = function (container, spec) {
   const labelW = Math.min(spec.labelWidth || 190, width * 0.42);
   const x = GD.scale(0, spec.max || 1, labelW + 10, width - 52);
   GD.svg("line", { x1: x(0), x2: x(0), y1: 0, y2: height, class: "axisline" }, svg);
+  const defs = GD.svg("defs", {}, svg);
   spec.rows.forEach((row, index) => {
     const y = index * rowH + 2;
     const g = GD.svg("g", { class: "row", tabindex: "0" }, svg);
@@ -97,8 +101,16 @@ GD.barChart = function (container, spec) {
     const end = Math.max(x(row.value), x(0) + 4);
     const top = y + 6;
     const h = rowH - 12;
-    GD.svg("path", { d: `M${x(0)} ${top}H${end - 4}q4 0 4 4V${top + h - 4}q0 4 -4 4H${x(0)}Z`, style: `fill:${row.colour}` }, g);
-    GD.svg("text", { x: end + 6, y: y + rowH / 2 + 4, class: "val", text: format(row.value) }, g);
+    GD.gradientCount = (GD.gradientCount || 0) + 1;
+    const fade = GD.svg("linearGradient", { id: `bar${GD.gradientCount}`, gradientUnits: "userSpaceOnUse", x1: x(0), x2: end, y1: 0, y2: 0 }, defs);
+    GD.svg("stop", { offset: 0, style: `stop-color:${row.colour};stop-opacity:.6` }, fade);
+    GD.svg("stop", { offset: 1, style: `stop-color:${row.colour}` }, fade);
+    GD.svg("path", { d: `M${x(0)} ${top}H${end - 5}q5 0 5 5V${top + h - 5}q0 5 -5 5H${x(0)}Z`, class: "grow", fill: `url(#bar${GD.gradientCount})` }, g);
+    const value = GD.svg("text", { x: end + 8, y: y + rowH / 2 + 4, class: "val", text: format(row.value) }, g);
+    if (spec.deltas && index > 0) {
+      const change = row.value - spec.rows[index - 1].value;
+      GD.svg("tspan", { dx: 10, class: change > 0.0005 ? "delta up" : "delta", text: GD.pts(change) }, value);
+    }
     if (row.tip) GD.tip(g, row.tip);
   });
 };
@@ -124,7 +136,12 @@ GD.lineChart = function (container, spec) {
   }
   spec.series.forEach((series) => {
     const d = series.points.map(([a, b], i) => `${i ? "L" : "M"}${x(a).toFixed(1)} ${y(Math.max(spec.y[0], b)).toFixed(1)}`).join("");
-    GD.svg("path", { d, fill: "none", "stroke-width": 2.2, "stroke-dasharray": series.dash || null, style: `stroke:${series.colour}` }, svg);
+    if (series.area && series.points.length) {
+      const base = y(spec.y[0]);
+      const closed = `${d}L${x(series.points[series.points.length - 1][0]).toFixed(1)} ${base}L${x(series.points[0][0]).toFixed(1)} ${base}Z`;
+      GD.svg("path", { d: closed, class: "pop", style: `fill:${series.colour};opacity:.09` }, svg);
+    }
+    GD.svg("path", { d, fill: "none", "stroke-width": 2.4, "stroke-linejoin": "round", "stroke-dasharray": series.dash || null, style: `stroke:${series.colour}` }, svg);
     if (series.dots) {
       series.points.forEach(([a, b]) => GD.svg("circle", { cx: x(a), cy: y(b), r: 3.6, style: `fill:${series.colour};stroke:var(--surface)`, "stroke-width": 1.5 }, svg));
     }
@@ -173,7 +190,7 @@ GD.reliability = function (container, bins, colour, label) {
     if (!count) return;
     const g = GD.svg("g", { class: "row", tabindex: "0" }, svg);
     GD.svg("rect", { x: x(0) + index * w, y: top, width: w, height: height - bottom - top, class: "hit" }, g);
-    GD.svg("rect", { x: x(0) + index * w + 1, y: y(accuracy), width: Math.max(1, w - 2), height: Math.max(1, y(0) - y(accuracy)), rx: 2, style: `fill:${colour}` }, g);
+    GD.svg("rect", { x: x(0) + index * w + 1, y: y(accuracy), width: Math.max(1, w - 2), height: Math.max(1, y(0) - y(accuracy)), rx: 3, class: "grow-up", style: `fill:${colour}` }, g);
     GD.tip(g, [
       `Confidence ${Math.round((index / bins.length) * 100)}–${Math.round(((index + 1) / bins.length) * 100)}%`,
       `Right ${GD.pct(accuracy)} of the time`,
@@ -203,8 +220,9 @@ GD.diffChart = function (container, spec) {
     GD.svg("rect", { x: 0, y: index * rowH, width, height: rowH, class: "hit" }, g);
     GD.svg("text", { x: labelW, y: cy + 4, "text-anchor": "end", class: "lbl", text: clip(row.label, labelW) }, g);
     const colour = row.clear ? "var(--good)" : "var(--text-3)";
-    GD.svg("line", { x1: x(row.lo), x2: x(row.hi), y1: cy, y2: cy, "stroke-width": 3, style: `stroke:${colour}` }, g);
-    GD.svg("circle", { cx: x(row.diff), cy, r: 6, "stroke-width": 2, style: `fill:${colour};stroke:var(--surface)` }, g);
+    GD.svg("line", { x1: x(row.lo), x2: x(row.hi), y1: cy, y2: cy, "stroke-width": 12, "stroke-linecap": "round", class: "pop", style: `stroke:${colour};opacity:.22` }, g);
+    GD.svg("line", { x1: x(row.lo), x2: x(row.hi), y1: cy, y2: cy, "stroke-width": 2.5, class: "pop", style: `stroke:${colour}` }, g);
+    GD.svg("circle", { cx: x(row.diff), cy, r: 7, "stroke-width": 2.5, class: "pop", style: `fill:${colour};stroke:var(--surface)` }, g);
     GD.svg("text", { x: width - 2, y: cy + 4, "text-anchor": "end", class: "val", text: `${GD.pts(row.diff)}` }, g);
     GD.tip(g, row.tip);
   });
@@ -235,4 +253,38 @@ GD.dumbbell = function (container, spec) {
     GD.svg("text", { x: width - 2, y: cy + 4, "text-anchor": "end", class: "val", text: `${GD.pts(row.b - row.a)}` }, g);
     GD.tip(g, row.tip);
   });
+};
+
+/* one model per generation, placed by the year of its method */
+GD.trendChart = function (container, spec) {
+  const height = spec.height || 220;
+  const { svg, width } = GD.chartRoot(container, height, spec.label);
+  const left = 40; const right = 12; const top = 26; const bottom = 40;
+  const points = spec.points;
+  const x = GD.scale(points[0].year - 1.6, points[points.length - 1].year + 1.8, left, width - right);
+  const low = Math.max(0, Math.floor((Math.min(...points.map((p) => p.lo)) - 0.04) * 10) / 10);
+  const high = Math.min(1, Math.ceil((Math.max(...points.map((p) => p.hi)) + 0.02) * 10) / 10);
+  const y = GD.scale(low, high, height - bottom, top);
+  GD.ticks(low, high, 0.1).forEach((tick) => {
+    GD.svg("line", { x1: left, x2: width - right, y1: y(tick), y2: y(tick), class: "gridline" }, svg);
+    GD.svg("text", { x: left - 8, y: y(tick) + 4, "text-anchor": "end", class: "sub", text: `${Math.round(tick * 100)}%` }, svg);
+  });
+  GD.svg("path", {
+    d: points.map((p, i) => `${i ? "L" : "M"}${x(p.year).toFixed(1)} ${y(p.value).toFixed(1)}`).join(""),
+    fill: "none", "stroke-width": 2.5, "stroke-dasharray": "2 7", "stroke-linecap": "round", class: "pop", style: "stroke:var(--text-3)",
+  }, svg);
+  points.forEach((point) => {
+    const cx = x(point.year);
+    const cy = y(point.value);
+    const g = GD.svg("g", { class: "row", tabindex: "0" }, svg);
+    GD.svg("rect", { x: cx - 40, y: top, width: 80, height: height - top - 4, rx: 10, class: "hit" }, g);
+    GD.svg("line", { x1: cx, x2: cx, y1: y(point.hi), y2: y(point.lo), "stroke-width": 16, "stroke-linecap": "round", class: "pop", style: `stroke:${point.colour};opacity:.18` }, g);
+    GD.svg("line", { x1: cx, x2: cx, y1: y(point.hi), y2: y(point.lo), "stroke-width": 2, class: "pop", style: `stroke:${point.colour};opacity:.75` }, g);
+    GD.svg("circle", { cx, cy, r: 7.5, "stroke-width": 3, class: "pop", style: `fill:${point.colour};stroke:var(--surface)` }, g);
+    GD.svg("text", { x: cx, y: y(point.hi) - 14, "text-anchor": "middle", class: "point", text: GD.pct(point.value) }, g);
+    GD.svg("text", { x: cx, y: height - bottom + 19, "text-anchor": "middle", class: "year", text: point.year }, g);
+    GD.svg("text", { x: cx, y: height - bottom + 33, "text-anchor": "middle", class: "sub", text: point.sub }, g);
+    GD.tip(g, point.tip);
+  });
+  GD.svg("line", { x1: left, x2: width - right, y1: height - bottom, y2: height - bottom, class: "axisline" }, svg);
 };

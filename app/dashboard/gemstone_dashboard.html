@@ -4,20 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gemstone Classification Evolution · Findings</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3h12l4 6-10 12L2 9z' fill='%2300b894'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3h12l4 6-10 12L2 9z' fill='%2300b894'/%3E%3Cpath d='M2 9h20M9 3 7 9l5 12 5-12-2-6' fill='none' stroke='%23fff' stroke-opacity='.7'/%3E%3C/svg%3E">
 <style>
 :root {
-  --bg: #f4f5f7; --surface: #ffffff; --surface-2: #f8f9fb; --border: #e4e7ec; --border-strong: #d0d5dd;
-  --grid: #eceef2; --text: #14171c; --text-2: #475467; --text-3: #667085; --neutral-bg: #f0f2f5;
+  --bg: #f2f4fb; --surface: #ffffff; --surface-2: #f6f7fc; --border: #e5e8f2; --border-strong: #d2d7e7;
+  --grid: #eceff7; --text: #0f1529; --text-2: #434c68; --text-3: #69728f; --neutral-bg: #edf0f8;
   --g1: #257de0; --g2: #f47230; --g3: #00b894;
-  --good: #067647; --good-bg: #e8f8ef; --warn: #93480a; --warn-bg: #fff4e0; --bad: #b42318; --bad-bg: #fdeceb;
-  --radius: 12px; --shadow: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.05); --side: 236px;
+  --accent: #6654dd; --accent-2: #0ea5b7; --accent-soft: rgba(102,84,221,.09);
+  --good: #047857; --good-bg: #e2f6ed; --warn: #93480a; --warn-bg: #fff3df; --bad: #b42318; --bad-bg: #fdecea;
+  --radius: 18px; --side: 250px;
+  --shadow: 0 1px 2px rgba(15,21,41,.04), 0 14px 34px -22px rgba(15,21,41,.3);
+  --shadow-lift: 0 2px 6px rgba(15,21,41,.06), 0 26px 50px -26px rgba(15,21,41,.45);
+  --display: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
 }
 [data-theme="dark"] {
-  --bg: #0e1116; --surface: #171b22; --surface-2: #1c212a; --border: #2a313c; --border-strong: #3a4250;
-  --grid: #252b35; --text: #eef1f5; --text-2: #c3cad5; --text-3: #98a2b3; --neutral-bg: #232a35;
+  --bg: #070a14; --surface: #111629; --surface-2: #171d33; --border: #222a45; --border-strong: #323b5c;
+  --grid: #1d2440; --text: #eef1fc; --text-2: #bbc3dd; --text-3: #8891b0; --neutral-bg: #1b2138;
   --g1: #338ced; --g2: #e76624; --g3: #00a888;
+  --accent: #9d8cff; --accent-2: #2dd4bf; --accent-soft: rgba(157,140,255,.13);
   --good: #5fd39a; --good-bg: #10291f; --warn: #fdb022; --warn-bg: #2d2309; --bad: #f97066; --bad-bg: #2f1716;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 16px 36px -22px rgba(0,0,0,.8);
+  --shadow-lift: 0 2px 8px rgba(0,0,0,.45), 0 28px 54px -26px rgba(0,0,0,.9);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -27,289 +34,481 @@ body {
 }
 button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 2px solid var(--g1); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .app { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: 100vh; }
+.ico { width: 18px; height: 18px; flex: none; }
+.gem { width: 30px; height: 30px; flex: none; }
+.gem.g1 { color: var(--g1); } .gem.g2 { color: var(--g2); } .gem.g3 { color: var(--g3); } .gem.gx { color: #a48bff; }
 
 /* sidebar */
 .sidebar {
-  position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
-  padding: 16px 12px; background: var(--surface); border-right: 1px solid var(--border);
+  position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 16px; overflow-y: auto;
+  padding: 18px 14px 14px; color: #aab2d8;
+  background:
+    radial-gradient(260px 240px at 0% 0%, rgba(120,100,255,.34), transparent 70%),
+    radial-gradient(260px 300px at 100% 100%, rgba(0,184,148,.2), transparent 70%),
+    linear-gradient(180deg, #0d1230, #0b0f26 55%, #090d20);
 }
-.brand { display: flex; gap: 10px; align-items: center; padding: 0 6px 12px; border-bottom: 1px solid var(--border); }
-.brand svg { width: 30px; height: 30px; flex: none; }
-.brand strong { display: block; font-size: 13.5px; line-height: 1.2; }
-.brand span { display: block; font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
-#nav { display: flex; flex-direction: column; gap: 2px; }
+.brand { display: flex; gap: 12px; align-items: center; padding: 0 4px 16px; border-bottom: 1px solid rgba(255,255,255,.09); }
+.brand .logo {
+  width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 13px;
+  background: linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.03));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.13), 0 10px 26px -10px rgba(120,100,255,.9);
+}
+.brand strong { display: block; color: #fff; font: 700 13px/1.25 var(--display); }
+.brand small { display: block; font-size: 11.5px; color: #828bb6; margin-top: 3px; line-height: 1.3; }
+#nav { display: flex; flex-direction: column; gap: 4px; }
 #nav button, .side-foot button {
-  display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px;
-  background: transparent; color: var(--text-2); text-align: left; font-weight: 500;
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; border-radius: 12px;
+  background: transparent; color: #aab2d8; text-align: left; font-weight: 550; transition: background .15s, color .15s;
 }
-#nav button:hover, .side-foot button:hover { background: var(--surface-2); color: var(--text); }
-#nav button[aria-current="page"] { background: var(--neutral-bg); color: var(--text); font-weight: 650; }
-#nav .num {
-  width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 6px;
-  border: 1px solid var(--border-strong); font-size: 11.5px; font-weight: 700; color: var(--text-3);
+#nav button:hover, .side-foot button:hover { background: rgba(255,255,255,.07); color: #fff; }
+#nav button[aria-current="page"] {
+  background: linear-gradient(90deg, rgba(128,108,255,.45), rgba(128,108,255,.12));
+  color: #fff; font-weight: 700; box-shadow: inset 0 0 0 1px rgba(255,255,255,.09);
 }
-#nav button[aria-current="page"] .num { background: var(--text); border-color: var(--text); color: var(--surface); }
-.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--border); padding-top: 10px; }
-.side-foot button { padding: 6px 10px; font-size: 13px; }
-.side-foot .ico { width: 22px; text-align: center; }
+#nav button[aria-current="page"]::before {
+  content: ""; position: absolute; left: -14px; top: 9px; bottom: 9px; width: 4px; border-radius: 0 4px 4px 0;
+  background: linear-gradient(180deg, #a896ff, #2dd4bf);
+}
+.nav-key { margin-left: auto; font-size: 10.5px; line-height: 16px; min-width: 18px; text-align: center; border-radius: 5px; border: 1px solid rgba(255,255,255,.11); color: #6f79a8; }
+.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid rgba(255,255,255,.09); padding-top: 10px; }
+.side-foot button { padding: 7px 12px; font-size: 13px; }
+.status { display: flex; align-items: center; gap: 8px; margin: 8px 4px 0; padding: 7px 10px; border-radius: 10px; font-size: 11.5px; color: #8fd9c4; background: rgba(0,184,148,.11); }
+.status i { width: 7px; height: 7px; flex: none; border-radius: 50%; background: #2dd4a7; box-shadow: 0 0 0 4px rgba(45,212,167,.18); }
 
 /* page */
-main { padding: 20px 28px 24px; width: 100%; max-width: 1380px; margin: 0 auto; min-width: 0; }
+main {
+  width: 100%; max-width: 1400px; margin: 0 auto; min-width: 0; padding: 22px 30px 24px;
+}
+.progress { position: fixed; top: 0; left: var(--side); right: 0; height: 3px; z-index: 20; pointer-events: none; }
+.progress i { display: block; height: 100%; width: 14%; background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--g3)); border-radius: 0 3px 3px 0; transition: width .35s ease; }
 .view { display: none; }
 .view.active, body.printing .view { display: block; }
-.view-head { margin: 0 0 14px; }
-.eyebrow { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); font-weight: 700; }
-h1 { font-size: 23px; line-height: 1.25; margin: 2px 0 4px; letter-spacing: -.012em; }
-.answer { font-size: 15px; color: var(--text-2); margin: 0; max-width: 110ch; }
-h2 { font-size: 14.5px; margin: 0 0 8px; font-weight: 650; }
-h3 { font-size: 13.5px; margin: 0 0 4px; font-weight: 650; }
+.view-head { display: flex; align-items: center; gap: 16px; margin: 0 0 14px; }
+.head-icon {
+  width: 50px; height: 50px; flex: none; display: grid; place-items: center; border-radius: 15px; color: #fff;
+  background: linear-gradient(140deg, #7660f0, #17a5bd); box-shadow: 0 12px 24px -12px rgba(102,84,221,.85), inset 0 1px 0 rgba(255,255,255,.3);
+}
+.head-icon .ico { width: 25px; height: 25px; }
+.eyebrow { font-size: 11px; letter-spacing: .13em; text-transform: uppercase; color: var(--accent); font-weight: 750; }
+h1 { font: 700 27px/1.2 var(--display); margin: 3px 0 0; letter-spacing: -.02em; }
+.takeaway {
+  display: flex; gap: 12px; align-items: flex-start; margin: 0 0 16px; padding: 13px 18px; font-size: 15px; color: var(--text-2);
+  border-radius: 14px; border: 1px solid var(--border);
+  background: linear-gradient(90deg, var(--accent-soft), transparent 70%), var(--surface);
+}
+.takeaway .ico { color: var(--accent); margin-top: 1px; }
+.takeaway p { margin: 0; max-width: 115ch; }
+.takeaway strong { color: var(--text); font-weight: 750; }
+h2 { font: 700 15.5px/1.3 var(--display); margin: 0 0 8px; letter-spacing: -.005em; }
+h3 { font: 700 13.5px/1.3 var(--display); margin: 0 0 4px; }
 .muted { color: var(--text-3); font-size: 12.5px; }
 .view-nav { display: flex; justify-content: space-between; margin-top: 16px; gap: 10px; }
 .view-nav button, .btn {
-  border: 1px solid var(--border-strong); background: var(--surface); border-radius: 8px; padding: 6px 12px; color: var(--text-2);
+  display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); background: var(--surface);
+  border-radius: 999px; padding: 7px 15px; color: var(--text-2); font-weight: 600; box-shadow: var(--shadow);
+  transition: transform .15s, box-shadow .15s, color .15s;
 }
-.view-nav button:hover, .btn:hover { color: var(--text); background: var(--surface-2); }
-.btn.primary { background: var(--text); border-color: var(--text); color: var(--surface); font-weight: 600; }
+.view-nav button:hover, .btn:hover { color: var(--text); transform: translateY(-1px); box-shadow: var(--shadow-lift); }
+.view-nav button.next { background: var(--text); border-color: var(--text); color: var(--surface); }
+.view-nav button.next:hover { color: var(--surface); }
+.btn.primary { background: linear-gradient(135deg, #6a55e6, #0e93a8); border-color: transparent; color: #fff; }
+.btn.primary:hover { color: #fff; }
 
 .card {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-  box-shadow: var(--shadow); padding: 16px 18px; min-width: 0;
+  box-shadow: var(--shadow); padding: 18px 20px; min-width: 0;
 }
 .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; }
-.stack { display: flex; flex-direction: column; gap: 14px; }
-.grid { display: grid; gap: 14px; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.grid { display: grid; gap: 16px; }
 .cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
-/* overview */
-.gens { display: grid; grid-template-columns: minmax(0,1fr) 108px minmax(0,1fr) 108px minmax(0,1fr); gap: 10px; margin-bottom: 14px; }
+/* overview: hero */
+.hero {
+  position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) 344px; gap: 16px; align-items: center;
+  margin-bottom: 14px; padding: 22px 28px; border-radius: 24px; color: #fff; box-shadow: var(--shadow-lift);
+  background:
+    radial-gradient(520px 300px at 88% 10%, rgba(45,212,191,.3), transparent 65%),
+    radial-gradient(520px 320px at 8% 130%, rgba(130,100,255,.5), transparent 70%),
+    linear-gradient(118deg, #0d1131 0%, #1b1e52 52%, #0c3548 100%);
+}
+.hero::before {
+  content: ""; position: absolute; inset: 0; opacity: .5; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='104'%3E%3Cpath d='M0 52 30 0h60l30 52-30 52H30zM30 0l30 52-30 52M90 0 60 52l30 52M0 52h120' fill='none' stroke='%23ffffff' stroke-opacity='.075'/%3E%3C/svg%3E");
+  -webkit-mask-image: linear-gradient(90deg, transparent 20%, #000 90%); mask-image: linear-gradient(90deg, transparent 20%, #000 90%);
+}
+.hero > * { position: relative; }
+.hero .eyebrow { color: #93ead9; }
+.hero h1 { font-size: 29px; margin-top: 6px; }
+.hero .answer { margin: 8px 0 0; font-size: 15px; color: #c6cdf0; max-width: 74ch; }
+.hero .answer strong { color: #fff; font-weight: 750; }
+.hero-stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.hero-stats div { display: flex; align-items: baseline; gap: 7px; padding: 6px 14px; border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.13); }
+.hero-stats b { font: 750 18px/1.3 var(--display); font-variant-numeric: tabular-nums; }
+.hero-stats span { font-size: 11.5px; color: #aab3e0; }
+.hero-art { height: 150px; align-self: center; position: relative; }
+.hero-art .gem { position: absolute; filter: drop-shadow(0 16px 22px rgba(0,0,0,.45)); animation: float 7s ease-in-out infinite; }
+.hero-art .g-main { width: 136px; height: 136px; right: 82px; top: 6px; }
+.hero-art .g-left { width: 82px; height: 82px; right: 220px; top: 58px; animation-delay: -2.4s; }
+.hero-art .g-low { width: 76px; height: 76px; right: 14px; top: 76px; animation-delay: -4.1s; }
+.hero-art .g-small { width: 34px; height: 34px; right: 34px; top: 8px; animation-delay: -5.2s; }
+.hero-art.photos { height: auto; display: grid; grid-template-columns: repeat(5, 60px); gap: 6px 8px; justify-content: end; }
+.hero-photo {
+  width: 60px; height: 60px; padding: 0; overflow: hidden; border-radius: 50%; background: #fff; border: 2px solid rgba(255,255,255,.45);
+  box-shadow: 0 12px 24px -10px rgba(0,0,0,.7); transition: transform .18s, border-color .18s;
+}
+.hero-photo:nth-child(-n+5) { translate: -17px 0; }
+.hero-photo:nth-child(n+6) { translate: 17px 0; }
+.hero-photo:hover { transform: scale(1.12); border-color: #fff; }
+.hero-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* overview: generations and gaps */
+.gens { display: grid; grid-template-columns: minmax(0,1fr) 112px minmax(0,1fr) 112px minmax(0,1fr); gap: 8px; margin-bottom: 14px; }
 .gen {
-  --c: var(--g1); background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--c);
-  border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 16px 14px; display: flex; flex-direction: column;
+  --c: var(--g1); position: relative; overflow: hidden; min-width: 0; display: flex; flex-direction: column; gap: 10px;
+  padding: 16px 16px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
 }
 .gen.g2 { --c: var(--g2); }
 .gen.g3 { --c: var(--g3); }
-.gen-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--text-3); }
-.gen-tag::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 3px; background: var(--c); margin-right: 6px; }
-.gen-tag { color: var(--text); }
-.gen h3 { margin-top: 6px; min-height: 2.9em; }
-.big { font-size: 42px; line-height: 1.05; font-weight: 700; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
-.big small { font-size: 20px; font-weight: 600; color: var(--text-2); margin-left: 2px; }
-.ci { font-size: 12.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
-.which { margin-top: 8px; font-size: 12.5px; font-weight: 600; }
-.flow { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--text-3); }
-.flow li::before { content: "›"; margin-right: 6px; color: var(--c); font-weight: 800; }
-.gap {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-  border-radius: var(--radius); background: var(--neutral-bg); color: var(--text-2); padding: 8px 6px;
+.gen::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--c); }
+.gen::after { content: ""; position: absolute; width: 210px; height: 210px; right: -90px; top: -100px; border-radius: 50%; background: radial-gradient(closest-side, var(--c), transparent); opacity: .13; pointer-events: none; }
+.gen-top { display: flex; gap: 11px; align-items: center; }
+.gen .gem { width: 36px; height: 36px; color: var(--c); filter: drop-shadow(0 5px 7px rgba(15,21,41,.22)); }
+.gen-tag { font-size: 10.5px; font-weight: 800; letter-spacing: .12em; color: var(--text-3); }
+.gen h3 { margin: 1px 0 0; }
+.gen-score { display: flex; align-items: center; gap: 14px; }
+.gauge { position: relative; width: 112px; height: 112px; flex: none; }
+.ring { display: block; width: 100%; height: 100%; }
+.ring-track { fill: none; stroke: var(--neutral-bg); stroke-width: 11; }
+.ring-value { fill: none; stroke: var(--c); stroke-width: 11; stroke-linecap: round; }
+.gauge .big { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 27px; }
+.big { font: 750 40px/1.05 var(--display); letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+.big small { font-size: .55em; font-weight: 650; color: var(--text-3); margin-left: 1px; }
+.gen-meta { min-width: 0; }
+.which { font-weight: 750; font-size: 13.5px; line-height: 1.25; }
+.ci { margin-top: 5px; font-size: 11.5px; color: var(--text-3); line-height: 1.4; font-variant-numeric: tabular-nums; }
+.ci b { display: block; font-size: 13px; color: var(--text-2); }
+.source { margin-top: 5px; font-size: 11px; color: var(--text-3); line-height: 1.3; }
+.flow { list-style: none; display: flex; flex-wrap: wrap; gap: 5px; margin: auto 0 0; padding: 0; }
+.flow li { font-size: 11.5px; line-height: 1.35; padding: 3px 9px; border-radius: 999px; color: var(--text-2); background: var(--neutral-bg); border: 1px solid var(--border); }
+.gap { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--text-2); min-width: 0; }
+.gap-badge {
+  position: relative; width: 84px; height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border-radius: 50%; background: var(--surface); border: 2px solid var(--border-strong); box-shadow: var(--shadow);
 }
-.gap.real { background: var(--good-bg); color: var(--good); }
-.gap.mixed { background: var(--warn-bg); color: var(--warn); }
-.gap-val { font-size: 25px; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.gap-unit { font-size: 11.5px; margin-top: -3px; }
-.gap-tag { font-weight: 700; font-size: 12.5px; margin-top: 8px; line-height: 1.2; }
-.gap-sub { font-size: 11px; margin-top: 3px; line-height: 1.25; }
-.overview-grid { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
-.findings { margin: 0; padding-left: 18px; color: var(--text-2); font-size: 13.5px; }
-.findings li { margin-bottom: 7px; }
-.findings b { color: var(--text); }
-.facts { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--border); margin-top: 12px; padding-top: 10px; }
-.facts b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
-.facts span { font-size: 11.5px; color: var(--text-3); }
+.gap-badge::before, .gap-badge::after { content: ""; position: absolute; top: 50%; width: 16px; border-top: 2px dashed var(--border-strong); }
+.gap-badge::before { right: calc(100% + 2px); }
+.gap-badge::after { left: calc(100% + 2px); }
+.gap-val { font: 750 23px/1.05 var(--display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.gap-unit { font-size: 10.5px; color: var(--text-3); }
+.gap-tag { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 750; line-height: 1.2; background: var(--neutral-bg); white-space: nowrap; }
+.gap-tag .ico { width: 13px; height: 13px; }
+.gap-sub { font-size: 11px; color: var(--text-3); margin-top: 5px; line-height: 1.3; }
+.gap.real .gap-badge { border-color: var(--good); background: var(--good-bg); color: var(--good); box-shadow: 0 0 0 6px var(--good-bg), 0 14px 26px -14px var(--good); }
+.gap.real .gap-unit, .gap.real .gap-tag { color: var(--good); }
+.gap.real .gap-tag { background: var(--good-bg); }
+.gap.mixed .gap-badge { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
+.overview-grid { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+.findings { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 11px; }
+.findings li { display: flex; gap: 12px; align-items: flex-start; color: var(--text-2); font-size: 12.8px; line-height: 1.42; }
+.findings b { display: block; color: var(--text); font-size: 13.3px; }
+.f-ico { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 11px; background: var(--accent-soft); color: var(--accent); }
 
 /* controls */
-.controls { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-bottom: 12px; }
-.ctl { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.ctl > span { font-size: 12px; font-weight: 650; color: var(--text-3); }
-.seg { display: inline-flex; flex-wrap: wrap; background: var(--neutral-bg); border-radius: 9px; padding: 3px; gap: 2px; }
-.seg button { border: 0; background: transparent; padding: 4px 11px; border-radius: 7px; font-size: 13px; color: var(--text-2); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-bottom: 0; }
+.ctl { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.ctl > span { font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 4px; border-radius: 13px; background: var(--neutral-bg); border: 1px solid var(--border); }
+.seg button { border: 0; background: transparent; padding: 5px 13px; border-radius: 9px; font-size: 13px; color: var(--text-2); font-weight: 550; transition: background .15s, color .15s; }
 .seg button:hover { color: var(--text); }
-.seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); font-weight: 650; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 750; box-shadow: 0 1px 2px rgba(15,21,41,.1), 0 6px 14px -8px rgba(15,21,41,.35); }
+.stack > .ctl > .seg { padding: 5px; }
+.stack > .ctl > .seg button { padding: 7px 18px; font-size: 13.5px; }
+.stack > .ctl > .seg button[aria-pressed="true"] { background: var(--text); color: var(--surface); }
 select, input[type="search"] {
-  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 8px; padding: 5px 9px; max-width: 100%;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px; padding: 6px 10px; max-width: 100%; box-shadow: var(--shadow);
 }
-input[type="range"] { width: 100%; accent-color: var(--g1); }
-.check { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 13px; cursor: pointer; }
+input[type="range"] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 9px; border-radius: 999px; margin: 14px 0 10px; cursor: pointer;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2) var(--fill, 70%), var(--neutral-bg) var(--fill, 70%));
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 6px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(102,84,221,.55); cursor: grab;
+}
+.check { display: inline-flex; align-items: center; gap: 7px; color: var(--text-2); font-size: 13px; cursor: pointer; }
+.check input { accent-color: var(--accent); width: 15px; height: 15px; }
 
 /* charts */
 .chart { width: 100%; min-width: 0; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart svg text { fill: var(--text-2); font-size: 12px; font-family: inherit; }
 .chart svg text.lbl { fill: var(--text); }
-.chart svg text.val { fill: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
+.chart svg text.val { fill: var(--text); font-weight: 750; font-variant-numeric: tabular-nums; }
 .chart svg text.sub { fill: var(--text-3); font-size: 11px; }
-.chart svg text.group { fill: var(--text-3); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.chart svg text.group { fill: var(--text-3); font-size: 10.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+.chart svg text.year { fill: var(--text); font: 750 13px var(--display); }
+.chart svg text.point { fill: var(--text); font: 750 16px var(--display); font-variant-numeric: tabular-nums; }
+.chart svg tspan.delta { fill: var(--text-3); font-weight: 600; font-size: 11.5px; }
+.chart svg tspan.delta.up { fill: var(--good); }
 .chart svg .gridline { stroke: var(--grid); stroke-width: 1; }
 .chart svg .axisline { stroke: var(--border-strong); stroke-width: 1; }
-.chart svg .hit { fill: transparent; }
-.chart svg .row:hover .hit { fill: var(--surface-2); }
+.chart svg .hit { fill: transparent; transition: fill .12s; }
+.chart svg .row:hover .hit { fill: var(--accent-soft); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--text-2); margin: 2px 0 8px; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .key { width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--text-2)); display: inline-block; }
 .key.ring { background: transparent; border: 2px solid var(--text-2); }
 .key.tick { width: 2px; height: 12px; border-radius: 0; background: var(--text-3); }
-.key.line { width: 16px; height: 3px; border-radius: 2px; }
+.key.line { width: 18px; height: 4px; border-radius: 2px; }
 
 /* tables */
 .scroll-x { overflow-x: auto; }
 table.t { width: 100%; border-collapse: collapse; font-size: 13px; }
 .t th {
-  text-align: left; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-3);
-  border-bottom: 1px solid var(--border-strong); padding: 6px 8px; white-space: nowrap;
+  text-align: left; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3);
+  border-bottom: 1px solid var(--border-strong); padding: 7px 9px; white-space: nowrap;
 }
 .t th button { border: 0; background: none; padding: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
-.t th button[aria-pressed="true"] { color: var(--text); }
-.t td { padding: 6px 8px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+.t th button[aria-pressed="true"] { color: var(--accent); }
+.t td { padding: 7px 9px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
 .t .num { text-align: right; white-space: nowrap; }
-.t tbody tr:hover td { background: var(--surface-2); }
-.swatch { display: inline-block; width: 9px; height: 9px; border-radius: 3px; background: var(--c); margin-right: 7px; }
-.chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 1px 9px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.t tbody tr:hover td { background-color: var(--accent-soft); }
+.t td.meter { font-weight: 750; background-repeat: no-repeat; background-image: linear-gradient(var(--c), var(--c)); background-size: var(--v) 3px; background-position: right bottom 2px; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin-right: 8px; transform: rotate(45deg); }
+.chip { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 2px 10px; font-size: 11.5px; font-weight: 750; white-space: nowrap; }
+.chip .ico { width: 12px; height: 12px; }
 .chip.real, .chip.good { background: var(--good-bg); color: var(--good); }
 .chip.tied, .chip.neutral { background: var(--neutral-bg); color: var(--text-2); }
 .chip.mixed, .chip.warn { background: var(--warn-bg); color: var(--warn); }
 .chip.bad { background: var(--bad-bg); color: var(--bad); }
 
 /* significance */
-.pair .diff { font-size: 30px; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.pair .diff small { font-size: 14px; color: var(--text-2); font-weight: 600; margin-left: 4px; }
+.pair { position: relative; overflow: hidden; }
+.pair::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, var(--a), var(--b)); }
+.versus { display: flex; align-items: center; gap: 8px; margin: 2px 0 4px; color: var(--text-3); font-size: 12px; }
+.versus .gem { width: 24px; height: 24px; }
+.pair .diff { font: 750 40px/1.15 var(--display); letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+.pair.real .diff { color: var(--good); }
+.pair .diff small { font-size: 14px; color: var(--text-3); font-weight: 650; margin-left: 6px; letter-spacing: 0; }
+.seed-dots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--grid); text-align: center; }
+.seed-dot i { width: 30px; height: 30px; margin: 0 auto 4px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--border-strong); color: var(--text-3); }
+.seed-dot .ico { width: 14px; height: 14px; stroke-width: 3; }
+.seed-dot.sig i { background: var(--good); border-color: var(--good); color: var(--surface); }
+.seed-dot span { display: block; font-size: 11px; font-weight: 700; }
+.seed-dot small { display: block; font-size: 10.5px; color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .seeds { display: flex; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
-.seed {
-  font-size: 11px; border: 1px solid var(--border-strong); border-radius: 6px; padding: 2px 6px; color: var(--text-2);
-  font-variant-numeric: tabular-nums;
-}
-.seed.sig { background: var(--good-bg); border-color: transparent; color: var(--good); font-weight: 700; }
-.matrix { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
-.tile { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--surface-2); }
-.tile b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.tile span { font-size: 12px; color: var(--text-2); }
-.verdict { border-left: 3px solid var(--border-strong); padding: 6px 12px; margin: 0; color: var(--text-2); }
-.verdict.real { border-color: var(--good); }
-.verdict b { color: var(--text); }
-.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
-.shot { border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: 6px; text-align: left; font-size: 11.5px; line-height: 1.3; }
-.shot:hover { border-color: var(--text-3); }
-.shot img, .shot .ph { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 6px; background: var(--surface-2); display: block; margin-bottom: 4px; }
+.seed { font-size: 11.5px; border: 1px solid var(--border-strong); border-radius: 999px; padding: 3px 10px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.matrix { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+.tile { position: relative; border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; background: var(--surface-2); min-width: 0; }
+.tile b { display: block; font: 750 28px/1.15 var(--display); font-variant-numeric: tabular-nums; }
+.tile span { display: block; font-size: 12px; color: var(--text-2); }
+.matrix .tile:nth-child(1) { background: var(--good-bg); border-color: transparent; }
+.matrix .tile:nth-child(4) { background: var(--bad-bg); border-color: transparent; }
+.verdict { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 16px; border-radius: 14px; background: var(--neutral-bg); color: var(--text-2); }
+.verdict.real { background: var(--good-bg); }
+.verdict.real .ico { color: var(--good); }
+.verdict b { color: var(--text); white-space: nowrap; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+.shot { border: 1px solid var(--border); background: var(--surface); border-radius: 14px; padding: 7px; text-align: left; font-size: 11.5px; line-height: 1.32; transition: transform .15s, box-shadow .15s; }
+.shot:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); }
+.shot img, .shot .ph { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 9px; background: var(--surface-2); display: block; margin-bottom: 5px; }
 .ph { display: grid; place-items: center; color: var(--text-3); font-size: 11px; text-align: center; padding: 6px; }
 
 /* trust */
-.readout { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 8px 0 12px; }
-.readout .tile { border-top: 3px solid var(--c); }
-.slider-label { display: flex; justify-content: space-between; gap: 10px; font-weight: 650; }
+.readout { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 4px 0 14px; }
+.readout .tile { display: flex; align-items: center; gap: 14px; background: linear-gradient(135deg, var(--surface-2), var(--surface)); }
+.readout .gauge { width: 92px; height: 92px; }
+.readout .gauge b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 19px; }
+.readout .tile strong { display: block; font-size: 13px; }
+.slider-label { display: flex; justify-content: space-between; gap: 10px; font: 700 15px var(--display); }
+.slider-label span + span { color: var(--text-3); font-size: 13px; }
+.model-head { display: flex; align-items: center; gap: 9px; margin-bottom: 4px; }
+.model-head .gem { width: 24px; height: 24px; }
+.model-head h3 { margin: 0; }
 
 /* explorer */
-.explorer { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; align-items: start; }
-.ex-list { max-height: calc(100vh - 278px); min-height: 360px; overflow: auto; padding: 10px; }
-.thumbs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.thumb { border: 2px solid transparent; border-radius: 9px; padding: 0; background: var(--surface-2); aspect-ratio: 1; overflow: hidden; }
+.explorer { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+.ex-list { max-height: calc(100vh - 278px); min-height: 360px; overflow: auto; padding: 12px; scrollbar-width: thin; }
+.thumbs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.thumb { border: 2px solid transparent; border-radius: 12px; padding: 0; background: var(--surface-2); aspect-ratio: 1; overflow: hidden; transition: transform .12s; }
+.thumb:hover { transform: scale(1.06); }
 .thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.thumb[aria-selected="true"] { border-color: var(--text); }
-.rows button { display: flex; justify-content: space-between; gap: 8px; width: 100%; border: 0; background: none; padding: 5px 6px; border-radius: 6px; text-align: left; font-size: 12.5px; }
+.thumb[aria-selected="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.rows button { display: flex; justify-content: space-between; gap: 8px; width: 100%; border: 0; background: none; padding: 6px 8px; border-radius: 8px; text-align: left; font-size: 12.5px; }
 .rows button:hover { background: var(--surface-2); }
-.rows button[aria-selected="true"] { background: var(--neutral-bg); font-weight: 650; }
+.rows button[aria-selected="true"] { background: var(--accent-soft); font-weight: 700; }
 .marks { white-space: nowrap; font-size: 11px; letter-spacing: 1px; }
 .ok { color: var(--good); }
 .no { color: var(--bad); }
-.ex-head { display: flex; gap: 16px; align-items: center; margin-bottom: 14px; }
-.photo { width: 190px; height: 190px; flex: none; object-fit: contain; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); }
-.ex-head .big { font-size: 26px; }
+.ex-head { display: flex; gap: 20px; align-items: center; margin-bottom: 16px; }
+.photo { width: 200px; height: 200px; flex: none; object-fit: contain; border-radius: 16px; background: #fff; border: 1px solid var(--border); box-shadow: var(--shadow-lift); }
+.ex-head .big { font-size: 30px; margin: 2px 0 4px; }
 .preds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.pred { --c: var(--g1); border: 1px solid var(--border); border-top: 3px solid var(--c); border-radius: 10px; padding: 10px 12px; }
+.pred { --c: var(--g1); border: 1px solid var(--border); border-top: 4px solid var(--c); border-radius: 14px; padding: 11px 13px; background: var(--surface-2); }
 .pred h3 { display: flex; justify-content: space-between; gap: 6px; align-items: center; }
-.prob { margin-top: 7px; }
+.prob { margin-top: 8px; }
 .prob div:first-child { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; }
-.prob.truth div:first-child { font-weight: 750; }
-.prob .bar { height: 6px; border-radius: 3px; background: var(--grid); margin-top: 2px; overflow: hidden; }
-.prob .bar i { display: block; height: 100%; background: var(--c); border-radius: 3px; }
+.prob.truth div:first-child { font-weight: 800; }
+.prob .bar { height: 7px; border-radius: 4px; background: var(--grid); margin-top: 3px; overflow: hidden; }
+.prob .bar i { display: block; height: 100%; background: var(--c); border-radius: 4px; }
 
 .heat { position: relative; text-align: right; }
-.heat i { position: absolute; inset: 2px 4px; border-radius: 4px; background: var(--c); }
+.heat i { position: absolute; inset: 3px 4px; border-radius: 6px; background: var(--c); }
 .heat span { position: relative; }
 .pairlist { list-style: none; margin: 0; padding: 0; }
-.pairlist li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--grid); font-size: 12.5px; }
-.pairlist img { width: 34px; height: 34px; object-fit: contain; border-radius: 6px; background: var(--surface-2); }
-.pairlist .times { margin-left: auto; font-weight: 700; white-space: nowrap; }
-.figure-img { width: 100%; border-radius: 10px; border: 1px solid var(--border); cursor: zoom-in; background: #fff; }
+.pairlist li { display: flex; align-items: center; gap: 7px; padding: 7px 0; border-bottom: 1px solid var(--grid); font-size: 12.5px; }
+.pairlist img { width: 38px; height: 38px; object-fit: contain; border-radius: 9px; background: var(--surface-2); }
+.pairlist .ico { width: 13px; height: 13px; color: var(--text-3); }
+.pairlist .times { margin-left: auto; font-weight: 800; white-space: nowrap; }
+.figure-img { width: 100%; border-radius: 12px; border: 1px solid var(--border); cursor: zoom-in; background: #fff; }
 
 /* method */
-.steps { display: flex; flex-direction: column; gap: 6px; }
-.step { border: 1px solid var(--border); border-left: 3px solid var(--c); border-radius: 8px; padding: 7px 10px; font-size: 12.5px; background: var(--surface-2); }
-.plain { margin: 0; padding-left: 18px; color: var(--text-2); }
-.plain li { margin-bottom: 5px; }
-dl.gloss { margin: 0; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px 12px; font-size: 13px; }
-dl.gloss dt { font-weight: 700; }
+.steps { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; }
+.step { position: relative; border: 1px solid var(--border); border-left: 4px solid var(--c); border-radius: 10px; padding: 8px 12px; font-size: 12.5px; font-weight: 600; background: var(--surface-2); }
+.step + .step::before { content: ""; position: absolute; left: 20px; top: -13px; height: 12px; border-left: 2px dashed var(--border-strong); }
+.plain { list-style: none; margin: 4px 0 0; padding: 0; color: var(--text-2); }
+.plain li { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
+.plain li .ico { width: 16px; height: 16px; margin-top: 2px; color: var(--good); }
+.plain.limits li .ico { color: var(--warn); }
+dl.gloss { margin: 0; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 7px 14px; font-size: 13px; }
+dl.gloss dt { font-weight: 750; }
 dl.gloss dd { margin: 0; color: var(--text-2); }
 
 /* overlays */
 #tooltip {
-  position: fixed; z-index: 30; pointer-events: none; max-width: 300px; background: var(--text); color: var(--surface);
-  border-radius: 8px; padding: 7px 10px; font-size: 12px; line-height: 1.4; box-shadow: 0 6px 20px rgba(0,0,0,.2);
+  position: fixed; z-index: 30; pointer-events: none; max-width: 300px; background: rgba(13,18,42,.95); color: #e9ecfb;
+  border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 9px 12px; font-size: 12px; line-height: 1.45; box-shadow: 0 16px 36px -12px rgba(0,0,0,.55);
 }
-#tooltip div:first-child { font-weight: 700; }
-#toast { position: fixed; z-index: 40; right: 16px; bottom: 16px; max-width: 340px; background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 10px 14px; box-shadow: var(--shadow); }
-#lightbox { position: fixed; inset: 0; z-index: 50; background: rgba(8,10,14,.92); display: grid; place-items: center; padding: 30px; }
-#lightbox img { max-width: 100%; max-height: calc(100vh - 60px); border-radius: 8px; background: #fff; }
+#tooltip div:first-child { font-weight: 800; color: #fff; }
+#toast { position: fixed; z-index: 40; right: 16px; bottom: 16px; max-width: 340px; background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 10px 14px; box-shadow: var(--shadow-lift); }
+#lightbox { position: fixed; inset: 0; z-index: 50; background: rgba(7,9,20,.93); display: grid; place-items: center; padding: 30px; }
+#lightbox img { max-width: 100%; max-height: calc(100vh - 60px); border-radius: 12px; background: #fff; }
 #lightbox button { position: absolute; top: 10px; right: 16px; border: 0; background: none; color: #fff; font-size: 32px; }
-#help { position: fixed; inset: 0; z-index: 45; background: rgba(8,10,14,.55); display: grid; place-items: center; padding: 20px; }
-.help-box { background: var(--surface); border-radius: 14px; padding: 20px 24px; max-width: 460px; }
-.help-box dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0 0 10px; }
+#help { position: fixed; inset: 0; z-index: 45; background: rgba(7,9,20,.6); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 20px; }
+.help-box { background: var(--surface); border-radius: 20px; padding: 22px 26px; max-width: 470px; box-shadow: var(--shadow-lift); }
+.help-box dl { display: grid; grid-template-columns: auto 1fr; gap: 9px 16px; margin: 0 0 10px; }
 .help-box dd { margin: 0; color: var(--text-2); }
-kbd { border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; font-size: 12px; background: var(--surface-2); }
-.notice, .panel-error, .banner { border-radius: 10px; padding: 10px 14px; }
+kbd { border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 6px; padding: 0 7px; font-size: 12px; background: var(--surface-2); }
+.notice, .panel-error, .banner { border-radius: 12px; padding: 10px 14px; }
 .notice, .panel-error { background: var(--warn-bg); color: var(--warn); }
-.banner { margin-bottom: 12px; font-weight: 650; }
+.banner { margin: 10px 0 0; font-weight: 700; }
 .banner.pass { background: var(--good-bg); color: var(--good); }
 .banner.fail { background: var(--bad-bg); color: var(--bad); }
 
+/* motion: only while a section is being opened, never when a control redraws it */
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes grow { from { transform: scaleX(0); } }
+@keyframes grow-up { from { transform: scaleY(0); } }
+@keyframes sweep { from { stroke-dasharray: 0 327; } }
+@keyframes float { 50% { translate: 0 -7px; } }
+.view.entering > *, .view.entering .stack > *, .view.entering .gens > * { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; }
+.view.entering > .stack, .view.entering > .gens { animation: none; }
+.view.entering > :nth-child(2), .view.entering .stack > :nth-child(2), .view.entering .gens > :nth-child(2) { animation-delay: .06s; }
+.view.entering > :nth-child(3), .view.entering .stack > :nth-child(3), .view.entering .gens > :nth-child(3) { animation-delay: .12s; }
+.view.entering > :nth-child(4), .view.entering .stack > :nth-child(4), .view.entering .gens > :nth-child(4) { animation-delay: .18s; }
+.view.entering .gens > :nth-child(5) { animation-delay: .24s; }
+.view.entering .ring-value { animation: sweep 1.1s .2s cubic-bezier(.3,.7,.2,1) both; }
+.view.entering .chart .grow { transform-box: fill-box; transform-origin: left center; animation: grow .8s .15s cubic-bezier(.2,.8,.2,1) both; }
+.view.entering .chart .grow-up { transform-box: fill-box; transform-origin: center bottom; animation: grow-up .8s .15s cubic-bezier(.2,.8,.2,1) both; }
+.view.entering .chart .pop { animation: fade .7s .3s both; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
 @media (max-width: 1180px) {
-  :root { --side: 64px; }
-  .brand div, #nav .nav-text, .side-foot .lbl { display: none; }
+  :root { --side: 74px; }
+  .brand div, .nav-text, .nav-key, .side-foot .lbl, .status span { display: none; }
   .brand { justify-content: center; padding-left: 0; padding-right: 0; }
   #nav button, .side-foot button { justify-content: center; padding-left: 0; padding-right: 0; }
+  .status { justify-content: center; padding: 9px 0; margin-left: 0; margin-right: 0; }
+}
+@media (max-width: 1100px) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .hero-art { display: none !important; }
+}
+@media (max-width: 1020px) {
   .overview-grid, .cols-3 { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 920px) {
   main { padding: 14px; }
   .gens { grid-template-columns: minmax(0, 1fr); }
-  .gap { flex-direction: row; gap: 10px; flex-wrap: wrap; }
-  .gap-tag, .gap-sub, .gap-unit { margin: 0; }
-  .gen h3 { min-height: 0; }
+  .gap { flex-direction: row; gap: 12px; flex-wrap: wrap; }
+  .gap-badge::before, .gap-badge::after { display: none; }
+  .gap-tag, .gap-sub { margin: 0; }
   .cols-2, .explorer, .preds, .readout { grid-template-columns: minmax(0, 1fr); }
   .matrix { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ex-list { max-height: 250px; min-height: 0; }
   .thumbs { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
 }
 @media (max-height: 800px) and (min-width: 921px) {
-  main { padding-top: 14px; }
-  h1 { font-size: 21px; }
-  .view-head { margin-bottom: 8px; }
-  .big { font-size: 36px; }
-  .gen { padding: 9px 14px 10px; }
-  .gens { margin-bottom: 9px; }
-  .card { padding: 13px 16px; }
-  .findings { font-size: 13px; }
-  .findings li { margin-bottom: 3px; }
-  .facts { margin-top: 8px; padding-top: 8px; }
-  .view-nav { margin-top: 8px; }
-  .ex-list { max-height: calc(100vh - 322px); }
-  .gen h3 { min-height: 2.8em; }
-  .flow { font-size: 11.5px; }
+  main { padding-top: 14px; padding-bottom: 12px; }
+  h1 { font-size: 23px; }
+  .view-head { margin-bottom: 10px; }
+  .head-icon { width: 44px; height: 44px; border-radius: 13px; }
+  .takeaway { margin-bottom: 12px; padding: 10px 16px; font-size: 14px; }
+  .card { padding: 14px 18px; }
+  .hero { padding: 15px 24px; margin-bottom: 10px; border-radius: 20px; }
+  .hero .eyebrow { display: none; }
+  .hero h1 { font-size: 23px; margin-top: 0; }
+  .hero .answer { margin-top: 5px; font-size: 13.8px; }
+  .hero-stats { margin-top: 9px; gap: 8px; }
+  .hero-stats div { padding: 3px 12px; }
+  .hero-stats b { font-size: 16px; }
+  .hero-art { height: 136px; }
+  .hero-art .g-main { width: 122px; height: 122px; top: 4px; }
+  .hero-art .g-low { top: 64px; }
+  .hero-art .g-left { top: 50px; }
+  .hero-art.photos { height: auto; grid-template-columns: repeat(5, 56px); }
+  .hero-photo { width: 56px; height: 56px; }
+  .gens { margin-bottom: 10px; }
+  .gen { padding: 12px 14px 11px; gap: 7px; }
+  .gen .gem { width: 30px; height: 30px; }
+  .gauge { width: 92px; height: 92px; }
+  .gauge .big { font-size: 22px; }
+  .source { display: none; }
+  .flow { display: block; font-size: 11.5px; line-height: 1.5; color: var(--text-2); }
+  .flow li { display: inline; padding: 0; border: 0; background: none; }
+  .flow li + li::before { content: " → "; color: var(--c); font-weight: 800; }
+  .findings { gap: 8px; }
+  .findings li { font-size: 12.3px; line-height: 1.38; }
+  .findings b { font-size: 12.8px; }
+  .f-ico { width: 30px; height: 30px; border-radius: 9px; }
+  .view-nav { margin-top: 10px; }
+  .view-nav button { padding: 5px 13px; }
+  .stack { gap: 11px; }
+  .controls { gap: 8px 12px; }
+  .ex-list { max-height: calc(100vh - 342px); min-height: 300px; }
+  .ex-head { gap: 16px; margin-bottom: 10px; }
+  .photo { width: 140px; height: 140px; }
+  .ex-head .big { font-size: 24px; }
+  .ex-head p { margin: 6px 0 0; }
+  .pred { padding: 9px 12px; }
+  .prob { margin-top: 5px; }
+  .seg button { padding: 4px 12px; }
+  .stack > .ctl > .seg button { padding: 5px 16px; }
 }
 @media print {
   @page { size: A4 landscape; margin: 9mm; }
-  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; animation: none !important; transition: none !important; }
   body { background: #fff; }
   .app { display: block; }
-  .sidebar, .view-nav, .controls, #tooltip, #toast, #help, .no-print { display: none !important; }
+  .sidebar, .progress, .view-nav, .controls, #tooltip, #toast, #help, .no-print { display: none !important; }
   main { padding: 0; max-width: none; }
   .view { display: block !important; break-before: page; }
   #view-overview { break-before: auto; }
   .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .overview-grid { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+  .overview-grid { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+  .hero { grid-template-columns: minmax(0, 1fr) 344px; }
+  .hero-art { display: block !important; }
+  .hero-art.photos { display: grid !important; }
+  .hero::before { -webkit-mask-image: none; mask-image: none; opacity: .25; }
   .card.long { break-inside: auto; }
   .figure-img { width: auto; max-width: 100%; max-height: 430px; display: block; margin: 0 auto; }
-  .card, .gen { box-shadow: none; break-inside: avoid; }
+  .card, .gen, .hero { box-shadow: none; break-inside: avoid; }
+  .gap.real .gap-badge { box-shadow: 0 0 0 6px var(--good-bg); }
   .ex-list { max-height: 420px; }
 }
 
@@ -317,32 +516,38 @@ kbd { border: 1px solid var(--border-strong); border-bottom-width: 2px; border-r
 </head>
 <body>
 <noscript><div class="notice">Charts need JavaScript. The headline numbers below are still correct.</div></noscript>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9M10 19v-5h4v5"/></symbol><symbol id="i-bars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 17v-6M12 17V5M18 17v-9"/></symbol><symbol id="i-scale" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M7 20h10M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/></symbol><symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V6zM8.7 12.1l2.3 2.3 4.4-4.6"/></symbol><symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></symbol><symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2 2 2 0 0 0 2 2h12v-4M9 8h6"/></symbol><symbol id="i-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></symbol><symbol id="i-full" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></symbol><symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.9.6c0 1.7-2.5 2-2.5 3.6M12 17h.01"/></symbol><symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9z" fill="currentColor"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-equal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5h12M6 14.5h12"/></symbol><symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></symbol><symbol id="i-gauge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-5"/></symbol><symbol id="i-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 7v5l-4 2v-7z"/></symbol><symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol><symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol><symbol id="gem" viewBox="0 0 100 100"><polygon points="50.0,2.0 68.0,6.6 83.9,16.1 93.4,32.0 98.0,50.0 93.4,68.0 83.9,83.9 68.0,93.4 50.0,98.0 32.0,93.4 16.1,83.9 6.6,68.0 2.0,50.0 6.6,32.0 16.1,16.1 32.0,6.6" fill="currentColor"/><polygon points="50.0,28.0 63.4,17.7 65.6,34.4" fill="#fff" fill-opacity="0.33" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="36.6,17.7 50.0,28.0 63.4,17.7 50.0,2.0" fill="#fff" fill-opacity="0.30" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="63.4,17.7 50.0,2.0 68.0,6.6" fill="#fff" fill-opacity="0.33" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="63.4,17.7 68.0,6.6 83.9,16.1" fill="#000" fill-opacity="0.01" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="65.6,34.4 82.3,36.6 72.0,50.0" fill="#000" fill-opacity="0.04" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="63.4,17.7 65.6,34.4 82.3,36.6 83.9,16.1" fill="#000" fill-opacity="0.04" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="82.3,36.6 83.9,16.1 93.4,32.0" fill="#000" fill-opacity="0.03" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="82.3,36.6 93.4,32.0 98.0,50.0" fill="#000" fill-opacity="0.27" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="72.0,50.0 82.3,63.4 65.6,65.6" fill="#000" fill-opacity="0.23" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="82.3,36.6 72.0,50.0 82.3,63.4 98.0,50.0" fill="#000" fill-opacity="0.28" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="82.3,63.4 98.0,50.0 93.4,68.0" fill="#000" fill-opacity="0.25" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="82.3,63.4 93.4,68.0 83.9,83.9" fill="#000" fill-opacity="0.43" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="65.6,65.6 63.4,82.3 50.0,72.0" fill="#000" fill-opacity="0.23" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="82.3,63.4 65.6,65.6 63.4,82.3 83.9,83.9" fill="#000" fill-opacity="0.39" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="63.4,82.3 83.9,83.9 68.0,93.4" fill="#000" fill-opacity="0.30" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="63.4,82.3 68.0,93.4 50.0,98.0" fill="#000" fill-opacity="0.38" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="50.0,72.0 36.6,82.3 34.4,65.6" fill="#000" fill-opacity="0.04" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="63.4,82.3 50.0,72.0 36.6,82.3 50.0,98.0" fill="#000" fill-opacity="0.28" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="36.6,82.3 50.0,98.0 32.0,93.4" fill="#000" fill-opacity="0.15" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="36.6,82.3 32.0,93.4 16.1,83.9" fill="#000" fill-opacity="0.16" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="34.4,65.6 17.7,63.4 28.0,50.0" fill="#fff" fill-opacity="0.33" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="36.6,82.3 34.4,65.6 17.7,63.4 16.1,83.9" fill="#000" fill-opacity="0.03" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="17.7,63.4 16.1,83.9 6.6,68.0" fill="#fff" fill-opacity="0.16" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="17.7,63.4 6.6,68.0 2.0,50.0" fill="#fff" fill-opacity="0.15" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="28.0,50.0 17.7,36.6 34.4,34.4" fill="#fff" fill-opacity="0.60" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="17.7,63.4 28.0,50.0 17.7,36.6 2.0,50.0" fill="#fff" fill-opacity="0.30" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="17.7,36.6 2.0,50.0 6.6,32.0" fill="#fff" fill-opacity="0.48" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="17.7,36.6 6.6,32.0 16.1,16.1" fill="#fff" fill-opacity="0.37" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="34.4,34.4 36.6,17.7 50.0,28.0" fill="#fff" fill-opacity="0.60" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="17.7,36.6 34.4,34.4 36.6,17.7 16.1,16.1" fill="#fff" fill-opacity="0.45" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="36.6,17.7 16.1,16.1 32.0,6.6" fill="#fff" fill-opacity="0.55" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="36.6,17.7 32.0,6.6 50.0,2.0" fill="#fff" fill-opacity="0.30" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/><polygon points="50.0,28.0 65.6,34.4 72.0,50.0 65.6,65.6 50.0,72.0 34.4,65.6 28.0,50.0 34.4,34.4" fill="#fff" fill-opacity=".2" stroke="#fff" stroke-opacity=".6" stroke-width=".9"/><polygon points="30.0,50.0 35.9,35.9 50.0,30.0 50,50" fill="#fff" fill-opacity=".28"/></symbol></svg>
+<div class="progress" aria-hidden="true"><i id="progress"></i></div>
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z" fill="#00b894"/><path d="M2 9h20M6 3l3 6 3 12 3-12 3-6M9 9l3-6 3 6" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1"/></svg>
-      <div><strong>Gemstone Classification</strong><span>Three generations, one benchmark</span></div>
+      <span class="logo"><svg class="gem g3" aria-hidden="true"><use href="#gem"/></svg></span>
+      <div><strong>Gemstone Classification</strong><small>Three generations, one benchmark</small></div>
     </div>
     <nav id="nav" aria-label="Sections"></nav>
     <div class="side-foot">
-      <button type="button" id="btn-theme" title="Light or dark (T)"><span class="ico">◐</span><span class="lbl">Theme</span></button>
-      <button type="button" id="btn-full" title="Full screen (F)"><span class="ico">⛶</span><span class="lbl">Full screen</span></button>
-      <button type="button" id="btn-help" title="Keyboard shortcuts (?)"><span class="ico">?</span><span class="lbl">Shortcuts</span></button>
+      <button type="button" id="btn-theme" title="Light or dark (T)"><svg class="ico" aria-hidden="true"><use href="#i-theme"/></svg><span class="lbl">Theme</span></button>
+      <button type="button" id="btn-full" title="Full screen (F)"><svg class="ico" aria-hidden="true"><use href="#i-full"/></svg><span class="lbl">Full screen</span></button>
+      <button type="button" id="btn-help" title="Keyboard shortcuts (?)"><svg class="ico" aria-hidden="true"><use href="#i-help"/></svg><span class="lbl">Shortcuts</span></button>
+      <div class="status" title="The numbers were checked against the result files when this page was built. It needs no internet."><i></i><span>Offline · data checked</span></div>
     </div>
   </aside>
   <main id="main">
     <section class="view active" id="view-overview">
-<header class="view-head">
+<section class="hero">
+<div>
 <div class="eyebrow">1 / 7 · Overview</div>
 <h1>Did ten years of methods make gemstone classification better?</h1>
-<p class="answer">Yes for the 2025 networks: +11.8 points over the 2022 Random Forest. The 2015 and 2022 pipelines are statistically tied (+2.5 points).</p>
-</header>
-<div class="gens"><article class="gen g1"><div class="gen-top"><span class="gen-tag">G1</span><span class="gen-year">2015</span></div><h3>Colour statistics + tree committees</h3><div class="big">63.1<small>%</small></div><div class="ci">95% interval 57.5 to 68.7</div><div class="which">Half&amp;Half committee</div><ol class="flow"><li>Colour statistics</li><li>400-pixel rings</li><li>Decision-tree committee</li></ol></article><div class="gap tied"><div class="gap-val">+2.5</div><div class="gap-unit">points</div><div class="gap-tag">statistically tied</div><div class="gap-sub">significant on 0 of 5 seeds</div></div><article class="gen g2"><div class="gen-top"><span class="gen-tag">G2</span><span class="gen-year">2022</span></div><h3>Engineered colour + texture features</h3><div class="big">65.6<small>%</small></div><div class="ci">95% interval 60.3 to 70.8</div><div class="which">Random Forest</div><ol class="flow"><li>Otsu mask</li><li>Colour histogram + LBP texture</li><li>Random Forest</li></ol></article><div class="gap real"><div class="gap-val">+11.8</div><div class="gap-unit">points</div><div class="gap-tag">clear gap</div><div class="gap-sub">significant on 5 of 5 seeds</div></div><article class="gen g3"><div class="gen-top"><span class="gen-tag">G3</span><span class="gen-year">2025</span></div><h3>Fine-tuned deep networks</h3><div class="big">77.3<small>%</small></div><div class="ci">95% interval 72.5 to 82.2</div><div class="which">MobileNetV2</div><ol class="flow"><li>Whole photo</li><li>Pretrained CNN</li><li>Fine-tuned on gemstones</li></ol></article></div>
+<p class="answer">Yes for the 2025 networks: <strong>+11.8 points</strong> over the 2022 Random Forest. The 2015 and 2022 pipelines are <strong>statistically tied</strong> (+2.5 points).</p>
+<div class="hero-stats"><div><b>68</b><span>gemstone classes</span></div><div><b>2,042</b><span>training photos</span></div><div><b>284</b><span>test photos</span></div><div><b>5</b><span>random seeds</span></div></div>
+</div>
+<div class="hero-art" id="hero-art"><svg class="gem g3 g-main" aria-hidden="true"><use href="#gem"/></svg><svg class="gem g1 g-left" aria-hidden="true"><use href="#gem"/></svg><svg class="gem g2 g-low" aria-hidden="true"><use href="#gem"/></svg><svg class="gem gx g-small" aria-hidden="true"><use href="#gem"/></svg></div>
+</section>
+<div class="gens"><article class="gen g1"><div class="gen-top"><svg class="gem " aria-hidden="true"><use href="#gem"/></svg><div><div class="gen-tag">G1 · 2015</div><h3>Colour statistics + tree committees</h3></div></div><div class="gen-score"><div class="gauge"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="52"/><circle class="ring-value" cx="60" cy="60" r="52" stroke-dasharray="206.2 326.7" transform="rotate(-90 60 60)"/></svg><div class="big">63.1<small>%</small></div></div><div class="gen-meta"><div class="which">Half&amp;Half committee</div><div class="ci">95% interval<b>57.5 to 68.7</b></div><div class="source">after Sinkevicius et al.</div></div></div><ol class="flow"><li>Colour statistics</li><li>400-pixel rings</li><li>Decision-tree committee</li></ol></article><div class="gap tied"><div class="gap-badge"><div class="gap-val">+2.5</div><div class="gap-unit">points</div></div><div class="gap-tag" title="statistically tied"><svg class="ico" aria-hidden="true"><use href="#i-equal"/></svg>tied</div><div class="gap-sub">0 of 5 seeds significant</div></div><article class="gen g2"><div class="gen-top"><svg class="gem " aria-hidden="true"><use href="#gem"/></svg><div><div class="gen-tag">G2 · 2022</div><h3>Engineered colour + texture features</h3></div></div><div class="gen-score"><div class="gauge"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="52"/><circle class="ring-value" cx="60" cy="60" r="52" stroke-dasharray="214.2 326.7" transform="rotate(-90 60 60)"/></svg><div class="big">65.6<small>%</small></div></div><div class="gen-meta"><div class="which">Random Forest</div><div class="ci">95% interval<b>60.3 to 70.8</b></div><div class="source">after Chow and Reyes-Aldasoro</div></div></div><ol class="flow"><li>Otsu mask</li><li>Colour histogram + LBP texture</li><li>Random Forest</li></ol></article><div class="gap real"><div class="gap-badge"><div class="gap-val">+11.8</div><div class="gap-unit">points</div></div><div class="gap-tag" title="clear gap"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>clear gap</div><div class="gap-sub">5 of 5 seeds significant</div></div><article class="gen g3"><div class="gen-top"><svg class="gem " aria-hidden="true"><use href="#gem"/></svg><div><div class="gen-tag">G3 · 2025</div><h3>Fine-tuned deep networks</h3></div></div><div class="gen-score"><div class="gauge"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="52"/><circle class="ring-value" cx="60" cy="60" r="52" stroke-dasharray="252.6 326.7" transform="rotate(-90 60 60)"/></svg><div class="big">77.3<small>%</small></div></div><div class="gen-meta"><div class="which">MobileNetV2</div><div class="ci">95% interval<b>72.5 to 82.2</b></div><div class="source">after Kamatar et al.</div></div></div><ol class="flow"><li>Whole photo</li><li>Pretrained CNN</li><li>Fine-tuned on gemstones</li></ol></article></div>
 <div class="grid overview-grid">
-<section class="card"><div class="card-head"><h2>Top-1 accuracy on the same 284 photos</h2>
-<span class="muted">dot: mean of 5 seeds · bar: 95% interval</span></div><div id="ov-chart" class="chart"></div></section>
-<section class="card"><h2>What we found</h2><ul class="findings"><li><b>Fine-tuning is the step that matters.</b> Fine-tuned networks reach 74.6–77.3%, frozen pretrained ResNets 68.5–70.4%.</li><li><b>The 2025 network is the most honest about its confidence.</b> Calibration error, lower is better: MobileNetV2 5.9%, Half&Half committee 17.1%, Random Forest 41.6%.</li><li><b>Rejecting doubtful photos helps.</b> Answering its most confident 80%, MobileNetV2 rises from 77.3% to 86.0%.</li></ul>
-<div class="facts"><div><b>68</b><span>gemstone classes</span></div><div><b>2,042</b><span>training photos</span></div><div><b>284</b><span>test photos</span></div><div><b>5</b><span>random seeds</span></div></div></section>
+<section class="card"><div class="card-head"><h2>Ten years, the same 284 photos</h2>
+<span class="muted">top-1 accuracy · mean of 5 seeds · bar: 95% interval</span></div><div id="ov-chart" class="chart"></div></section>
+<section class="card"><h2>What we found</h2><ul class="findings"><li><span class="f-ico"><svg class="ico" aria-hidden="true"><use href="#i-bolt"/></svg></span><div><b>Fine-tuning is the step that matters.</b>Fine-tuned networks reach 74.6–77.3%, frozen pretrained ResNets 68.5–70.4%.</div></li><li><span class="f-ico"><svg class="ico" aria-hidden="true"><use href="#i-gauge"/></svg></span><div><b>The 2025 network is the most honest about its confidence.</b>Calibration error, lower is better: MobileNetV2 5.9%, Half&Half committee 17.1%, Random Forest 41.6%.</div></li><li><span class="f-ico"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg></span><div><b>Rejecting doubtful photos helps.</b>Answering its most confident 80%, MobileNetV2 rises from 77.3% to 86.0%.</div></li></ul></section>
 </div>
     </section>
     <section class="view" id="view-results"></section>
@@ -494,23 +699,56 @@ GD.zoom = function (source) {
 };
 GD.closeOverlays = () => { GD.$("#lightbox").hidden = true; GD.$("#help").hidden = true; };
 
+/* art: icons and the gem are symbols defined once in the page */
+GD.ICON_FOR = { overview: "home", results: "bars", gaps: "scale", trust: "shield", errors: "search", helps: "sliders", method: "book" };
+GD.icon = (name) => {
+  const svg = GD.svg("svg", { class: "ico", "aria-hidden": "true" });
+  GD.svg("use", { href: `#i-${name}` }, svg);
+  return svg;
+};
+GD.gem = (colour) => {
+  const svg = GD.svg("svg", { class: "gem", "aria-hidden": "true", style: `color:${colour}` });
+  GD.svg("use", { href: "#gem" }, svg);
+  return svg;
+};
+/* a share shown as a ring with its figure in the middle */
+GD.ring = (value, colour, text) => {
+  const radius = 52;
+  const around = 2 * Math.PI * radius;
+  const svg = GD.svg("svg", { class: "ring", viewBox: "0 0 120 120", "aria-hidden": "true" });
+  GD.svg("circle", { class: "ring-track", cx: 60, cy: 60, r: radius }, svg);
+  GD.svg("circle", { class: "ring-value", cx: 60, cy: 60, r: radius, "stroke-dasharray": `${(value * around).toFixed(1)} ${around.toFixed(1)}`, transform: "rotate(-90 60 60)", style: `stroke:${colour}` }, svg);
+  return GD.el("div", { class: "gauge" }, svg, GD.el("b", { class: "big", text }));
+};
+/* make the figures in a sentence stand out */
+GD.emphasise = (text) => String(text)
+  .split(/([+−]\d+(?:\.\d+)?(?: points)?|\d+(?:\.\d+)?%|\b\d+ of \d+\b)/g)
+  .map((part, i) => (i % 2 ? GD.el("strong", { text: part }) : part));
+
 /* drawing and navigation */
 GD.header = function (id) {
   const view = GD.views[id];
-  let answer = "";
-  try { answer = view.answer(); } catch (error) { GD.report(error, `${id} summary`); }
   return GD.el("header", { class: "view-head" },
-    GD.el("div", { class: "eyebrow", text: `${GD.order.indexOf(id) + 1} / ${GD.order.length} · ${view.nav}` }),
-    GD.el("h1", { text: view.title }), GD.el("p", { class: "answer", text: answer }));
+    GD.el("div", { class: "head-icon" }, GD.icon(GD.ICON_FOR[id])),
+    GD.el("div", {},
+      GD.el("div", { class: "eyebrow", text: `${GD.order.indexOf(id) + 1} / ${GD.order.length} · ${view.nav}` }),
+      GD.el("h1", { text: view.title })));
+};
+GD.takeaway = function (id) {
+  let answer = "";
+  try { answer = GD.views[id].answer(); } catch (error) { GD.report(error, `${id} summary`); }
+  return GD.el("div", { class: "takeaway" }, GD.icon("spark"), GD.el("p", {}, GD.emphasise(answer)));
 };
 GD.footer = function (id) {
   const index = GD.order.indexOf(id);
-  const link = (step, text) => {
+  const link = (step) => {
     const target = GD.order[index + step];
     if (!target) return GD.el("span");
-    return GD.el("button", { type: "button", "data-nav": target, onclick: () => GD.go(target), text: text(GD.views[target].nav) });
+    const name = GD.views[target].nav;
+    return GD.el("button", { type: "button", class: step > 0 ? "next" : "prev", "data-nav": target, onclick: () => GD.go(target) },
+      step > 0 ? [name, GD.icon("right")] : [GD.icon("left"), name]);
   };
-  return GD.el("div", { class: "view-nav" }, link(-1, (name) => `← ${name}`), link(1, (name) => `${name} →`));
+  return GD.el("div", { class: "view-nav" }, link(-1), link(1));
 };
 GD.draw = function (id) {
   const view = GD.views[id];
@@ -522,13 +760,14 @@ GD.draw = function (id) {
     return;
   }
   const body = GD.el("div", { class: "stack" });
-  section.replaceChildren(GD.header(id), body, GD.footer(id));
+  section.replaceChildren(GD.header(id), GD.takeaway(id), body, GD.footer(id));
   GD.safe(body, (container) => { view.draw(container); GD.drawCharts(container); }, id);
 };
 /* redraw the current section after a control changed, keeping the scroll position and focus */
 GD.refresh = function () {
   const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.test : null;
   const scroll = window.scrollY;
+  GD.$(`#view-${GD.current}`).classList.remove("entering"); /* redrawing must not replay the entrance */
   GD.draw(GD.current);
   window.scrollTo(0, scroll);
   if (focused) {
@@ -545,10 +784,23 @@ GD.go = function (id) {
     else button.removeAttribute("aria-current");
   });
   GD.draw(target);
+  GD.enter(target);
   window.scrollTo(0, 0);
   if (location.hash !== `#${target}`) {
     try { history.replaceState(null, "", `#${target}`); } catch (error) { /* some browsers refuse on file:// */ }
   }
+};
+/* play the entrance animation once and show how far through the sections we are */
+GD.enter = function (id) {
+  const bar = GD.$("#progress");
+  if (bar) bar.style.width = `${((GD.order.indexOf(id) + 1) / GD.order.length) * 100}%`;
+  GD.$$(".view.entering").forEach((section) => section.classList.remove("entering"));
+  if (GD.quiet) return;
+  const section = GD.$(`#view-${id}`);
+  void section.offsetWidth; /* restart the animation if this section is opened again */
+  section.classList.add("entering");
+  clearTimeout(GD.enterTimer);
+  GD.enterTimer = setTimeout(() => section.classList.remove("entering"), 1500);
 };
 GD.step = (delta) => {
   const next = GD.order[GD.order.indexOf(GD.current) + delta];
@@ -591,7 +843,7 @@ GD.init = function () {
   GD.setTheme(GD.store.get("gd-theme") === "dark" ? "dark" : "light");
   GD.$("#nav").replaceChildren(...GD.order.map((id, index) => GD.el("button", {
     type: "button", "data-view": id, title: GD.views[id].nav, onclick: () => GD.go(id),
-  }, GD.el("span", { class: "num", text: index + 1 }), GD.el("span", { class: "nav-text", text: GD.views[id].nav }))));
+  }, GD.icon(GD.ICON_FOR[id]), GD.el("span", { class: "nav-text", text: GD.views[id].nav }), GD.el("span", { class: "nav-key", text: index + 1 }))));
   GD.$("#btn-theme").addEventListener("click", GD.guard(GD.toggleTheme));
   GD.$("#btn-full").addEventListener("click", GD.guard(GD.toggleFullscreen));
   GD.$("#btn-help").addEventListener("click", () => { GD.$("#help").hidden = false; });
@@ -693,7 +945,8 @@ GD.dotChart = function (container, spec) {
   let y = 6;
   groups.forEach((group) => {
     if (group.title) {
-      GD.svg("text", { x: 0, y: y + 14, class: "group", text: group.title }, svg);
+      GD.svg("use", { href: "#gem", x: 0, y: y + 3, width: 14, height: 14, style: `color:${group.rows[0].colour}` }, svg);
+      GD.svg("text", { x: 20, y: y + 14, class: "group", text: group.title }, svg);
       y += headH;
     }
     group.rows.forEach((row) => {
@@ -706,8 +959,9 @@ GD.dotChart = function (container, spec) {
       if (row.lo !== undefined && row.hi !== undefined) {
         const a = x(Math.max(domain[0], row.lo));
         const b = x(Math.min(domain[1], row.hi));
+        GD.svg("line", { x1: a, x2: b, y1: cy, y2: cy, "stroke-width": 7, "stroke-linecap": "round", class: "pop", style: `stroke:${row.colour};opacity:.2` }, g);
         [[a, b, cy, cy], [a, a, cy - 4, cy + 4], [b, b, cy - 4, cy + 4]].forEach(([x1, x2, y1, y2]) => {
-          GD.svg("line", { x1, x2, y1, y2, "stroke-width": 2, style: `stroke:${row.colour};opacity:.55` }, g);
+          GD.svg("line", { x1, x2, y1, y2, "stroke-width": 1.6, class: "pop", style: `stroke:${row.colour};opacity:.7` }, g);
         });
       }
       if (row.ref !== undefined && row.ref !== null) {
@@ -717,7 +971,8 @@ GD.dotChart = function (container, spec) {
         GD.svg("circle", { cx: x(row.ring), cy, r: 4.5, "stroke-width": 2, style: `fill:none;stroke:${row.colour}` }, g);
       }
       if (row.value !== undefined && row.value !== null) {
-        GD.svg("circle", { cx: x(row.value), cy, r: 5.5, "stroke-width": 2, style: `fill:${row.colour};stroke:var(--surface)` }, g);
+        if (row.bold) GD.svg("circle", { cx: x(row.value), cy, r: 10, class: "pop", style: `fill:${row.colour};opacity:.18` }, g);
+        GD.svg("circle", { cx: x(row.value), cy, r: 5.8, "stroke-width": 2.2, class: "pop", style: `fill:${row.colour};stroke:var(--surface)` }, g);
         GD.svg("text", { x: width - 2, y: cy + 4, "text-anchor": "end", class: "val", text: format(row.value) }, g);
       } else if (row.ring !== undefined && row.ring !== null) {
         GD.svg("text", { x: width - 2, y: cy + 4, "text-anchor": "end", class: "val", text: format(row.ring) }, g);
@@ -738,6 +993,7 @@ GD.barChart = function (container, spec) {
   const labelW = Math.min(spec.labelWidth || 190, width * 0.42);
   const x = GD.scale(0, spec.max || 1, labelW + 10, width - 52);
   GD.svg("line", { x1: x(0), x2: x(0), y1: 0, y2: height, class: "axisline" }, svg);
+  const defs = GD.svg("defs", {}, svg);
   spec.rows.forEach((row, index) => {
     const y = index * rowH + 2;
     const g = GD.svg("g", { class: "row", tabindex: "0" }, svg);
@@ -746,8 +1002,16 @@ GD.barChart = function (container, spec) {
     const end = Math.max(x(row.value), x(0) + 4);
     const top = y + 6;
     const h = rowH - 12;
-    GD.svg("path", { d: `M${x(0)} ${top}H${end - 4}q4 0 4 4V${top + h - 4}q0 4 -4 4H${x(0)}Z`, style: `fill:${row.colour}` }, g);
-    GD.svg("text", { x: end + 6, y: y + rowH / 2 + 4, class: "val", text: format(row.value) }, g);
+    GD.gradientCount = (GD.gradientCount || 0) + 1;
+    const fade = GD.svg("linearGradient", { id: `bar${GD.gradientCount}`, gradientUnits: "userSpaceOnUse", x1: x(0), x2: end, y1: 0, y2: 0 }, defs);
+    GD.svg("stop", { offset: 0, style: `stop-color:${row.colour};stop-opacity:.6` }, fade);
+    GD.svg("stop", { offset: 1, style: `stop-color:${row.colour}` }, fade);
+    GD.svg("path", { d: `M${x(0)} ${top}H${end - 5}q5 0 5 5V${top + h - 5}q0 5 -5 5H${x(0)}Z`, class: "grow", fill: `url(#bar${GD.gradientCount})` }, g);
+    const value = GD.svg("text", { x: end + 8, y: y + rowH / 2 + 4, class: "val", text: format(row.value) }, g);
+    if (spec.deltas && index > 0) {
+      const change = row.value - spec.rows[index - 1].value;
+      GD.svg("tspan", { dx: 10, class: change > 0.0005 ? "delta up" : "delta", text: GD.pts(change) }, value);
+    }
     if (row.tip) GD.tip(g, row.tip);
   });
 };
@@ -773,7 +1037,12 @@ GD.lineChart = function (container, spec) {
   }
   spec.series.forEach((series) => {
     const d = series.points.map(([a, b], i) => `${i ? "L" : "M"}${x(a).toFixed(1)} ${y(Math.max(spec.y[0], b)).toFixed(1)}`).join("");
-    GD.svg("path", { d, fill: "none", "stroke-width": 2.2, "stroke-dasharray": series.dash || null, style: `stroke:${series.colour}` }, svg);
+    if (series.area && series.points.length) {
+      const base = y(spec.y[0]);
+      const closed = `${d}L${x(series.points[series.points.length - 1][0]).toFixed(1)} ${base}L${x(series.points[0][0]).toFixed(1)} ${base}Z`;
+      GD.svg("path", { d: closed, class: "pop", style: `fill:${series.colour};opacity:.09` }, svg);
+    }
+    GD.svg("path", { d, fill: "none", "stroke-width": 2.4, "stroke-linejoin": "round", "stroke-dasharray": series.dash || null, style: `stroke:${series.colour}` }, svg);
     if (series.dots) {
       series.points.forEach(([a, b]) => GD.svg("circle", { cx: x(a), cy: y(b), r: 3.6, style: `fill:${series.colour};stroke:var(--surface)`, "stroke-width": 1.5 }, svg));
     }
@@ -822,7 +1091,7 @@ GD.reliability = function (container, bins, colour, label) {
     if (!count) return;
     const g = GD.svg("g", { class: "row", tabindex: "0" }, svg);
     GD.svg("rect", { x: x(0) + index * w, y: top, width: w, height: height - bottom - top, class: "hit" }, g);
-    GD.svg("rect", { x: x(0) + index * w + 1, y: y(accuracy), width: Math.max(1, w - 2), height: Math.max(1, y(0) - y(accuracy)), rx: 2, style: `fill:${colour}` }, g);
+    GD.svg("rect", { x: x(0) + index * w + 1, y: y(accuracy), width: Math.max(1, w - 2), height: Math.max(1, y(0) - y(accuracy)), rx: 3, class: "grow-up", style: `fill:${colour}` }, g);
     GD.tip(g, [
       `Confidence ${Math.round((index / bins.length) * 100)}–${Math.round(((index + 1) / bins.length) * 100)}%`,
       `Right ${GD.pct(accuracy)} of the time`,
@@ -852,8 +1121,9 @@ GD.diffChart = function (container, spec) {
     GD.svg("rect", { x: 0, y: index * rowH, width, height: rowH, class: "hit" }, g);
     GD.svg("text", { x: labelW, y: cy + 4, "text-anchor": "end", class: "lbl", text: clip(row.label, labelW) }, g);
     const colour = row.clear ? "var(--good)" : "var(--text-3)";
-    GD.svg("line", { x1: x(row.lo), x2: x(row.hi), y1: cy, y2: cy, "stroke-width": 3, style: `stroke:${colour}` }, g);
-    GD.svg("circle", { cx: x(row.diff), cy, r: 6, "stroke-width": 2, style: `fill:${colour};stroke:var(--surface)` }, g);
+    GD.svg("line", { x1: x(row.lo), x2: x(row.hi), y1: cy, y2: cy, "stroke-width": 12, "stroke-linecap": "round", class: "pop", style: `stroke:${colour};opacity:.22` }, g);
+    GD.svg("line", { x1: x(row.lo), x2: x(row.hi), y1: cy, y2: cy, "stroke-width": 2.5, class: "pop", style: `stroke:${colour}` }, g);
+    GD.svg("circle", { cx: x(row.diff), cy, r: 7, "stroke-width": 2.5, class: "pop", style: `fill:${colour};stroke:var(--surface)` }, g);
     GD.svg("text", { x: width - 2, y: cy + 4, "text-anchor": "end", class: "val", text: `${GD.pts(row.diff)}` }, g);
     GD.tip(g, row.tip);
   });
@@ -886,23 +1156,74 @@ GD.dumbbell = function (container, spec) {
   });
 };
 
+/* one model per generation, placed by the year of its method */
+GD.trendChart = function (container, spec) {
+  const height = spec.height || 220;
+  const { svg, width } = GD.chartRoot(container, height, spec.label);
+  const left = 40; const right = 12; const top = 26; const bottom = 40;
+  const points = spec.points;
+  const x = GD.scale(points[0].year - 1.6, points[points.length - 1].year + 1.8, left, width - right);
+  const low = Math.max(0, Math.floor((Math.min(...points.map((p) => p.lo)) - 0.04) * 10) / 10);
+  const high = Math.min(1, Math.ceil((Math.max(...points.map((p) => p.hi)) + 0.02) * 10) / 10);
+  const y = GD.scale(low, high, height - bottom, top);
+  GD.ticks(low, high, 0.1).forEach((tick) => {
+    GD.svg("line", { x1: left, x2: width - right, y1: y(tick), y2: y(tick), class: "gridline" }, svg);
+    GD.svg("text", { x: left - 8, y: y(tick) + 4, "text-anchor": "end", class: "sub", text: `${Math.round(tick * 100)}%` }, svg);
+  });
+  GD.svg("path", {
+    d: points.map((p, i) => `${i ? "L" : "M"}${x(p.year).toFixed(1)} ${y(p.value).toFixed(1)}`).join(""),
+    fill: "none", "stroke-width": 2.5, "stroke-dasharray": "2 7", "stroke-linecap": "round", class: "pop", style: "stroke:var(--text-3)",
+  }, svg);
+  points.forEach((point) => {
+    const cx = x(point.year);
+    const cy = y(point.value);
+    const g = GD.svg("g", { class: "row", tabindex: "0" }, svg);
+    GD.svg("rect", { x: cx - 40, y: top, width: 80, height: height - top - 4, rx: 10, class: "hit" }, g);
+    GD.svg("line", { x1: cx, x2: cx, y1: y(point.hi), y2: y(point.lo), "stroke-width": 16, "stroke-linecap": "round", class: "pop", style: `stroke:${point.colour};opacity:.18` }, g);
+    GD.svg("line", { x1: cx, x2: cx, y1: y(point.hi), y2: y(point.lo), "stroke-width": 2, class: "pop", style: `stroke:${point.colour};opacity:.75` }, g);
+    GD.svg("circle", { cx, cy, r: 7.5, "stroke-width": 3, class: "pop", style: `fill:${point.colour};stroke:var(--surface)` }, g);
+    GD.svg("text", { x: cx, y: y(point.hi) - 14, "text-anchor": "middle", class: "point", text: GD.pct(point.value) }, g);
+    GD.svg("text", { x: cx, y: height - bottom + 19, "text-anchor": "middle", class: "year", text: point.year }, g);
+    GD.svg("text", { x: cx, y: height - bottom + 33, "text-anchor": "middle", class: "sub", text: point.sub }, g);
+    GD.tip(g, point.tip);
+  });
+  GD.svg("line", { x1: left, x2: width - right, y1: height - bottom, y2: height - bottom, class: "axisline" }, svg);
+};
+
 /* view_overview.js */
-/* The cards on this screen are plain HTML written at build time; only the chart is drawn here. */
+/* The hero and cards are plain HTML written at build time; only the chart and photos are added here. */
+/* in the copy with dataset photos, the drawn gems give way to real stones */
+GD.HERO_STONES = ["Emerald", "Ruby", "Sapphire Blue", "Amethyst", "Citrine", "Aquamarine", "Tanzanite", "Rhodolite", "Tsavorite", "Spessartite"];
+GD.heroPhotos = function (art) {
+  if (!GD.photos.images || art.classList.contains("photos")) return;
+  const picks = GD.HERO_STONES.map((name) => {
+    const cls = GD.data.classes.indexOf(name);
+    return GD.data.images.findIndex((image) => image.cls === cls);
+  }).filter((i) => i >= 0);
+  if (picks.length < 10) return;
+  art.replaceChildren(...picks.map((i) => GD.el("button", {
+    type: "button", class: "hero-photo", title: `${GD.className(GD.data.images[i].cls)} (open in the explorer)`, "data-nav": "errors", onclick: () => GD.openPhoto(i, 0),
+  }, GD.picture(i))));
+  art.classList.add("photos");
+};
+
 GD.register("overview", {
   nav: "Overview",
   static: true,
   draw(section) {
+    const art = GD.$("#hero-art", section);
+    try { GD.heroPhotos(art); } catch (error) { GD.report(error, "hero photos"); }
     const box = GD.$("#ov-chart", section);
     GD.safe(box, (container) => {
-      const rows = ["g1", "g2", "g3"].map((arm) => {
+      const points = ["g1", "g2", "g3"].map((arm) => {
         const model = GD.headline(arm);
         const s = model.stats.test;
         return {
-          label: GD.genName(arm), sub: model.label, colour: `var(--${arm})`, value: s.top1, lo: s.lo, hi: s.hi, bold: true,
+          year: GD.data.generations[arm].year, sub: model.label, colour: `var(--${arm})`, value: s.top1, lo: s.lo, hi: s.hi,
           tip: [`${GD.genName(arm)}: ${model.label}`, `Top-1 ${GD.pct(s.top1)} (95% interval ${GD.num(s.lo)} to ${GD.num(s.hi)})`, `Top-5 ${GD.pct(s.top5)}`, GD.modeName(model.mode)],
         };
       });
-      GD.dotChart(container, { groups: [{ rows }], rowHeight: window.innerHeight < 800 ? 50 : 62, labelWidth: 160, label: "Accuracy of the three generations" });
+      GD.trendChart(container, { points, height: window.innerHeight <= 800 ? 172 : window.innerHeight < 980 ? 232 : 300, label: "Accuracy of the three generations by year" });
     }, "overview chart");
   },
 });
@@ -1011,7 +1332,7 @@ GD.register("results", {
         return GD.el("tr", {},
           GD.el("td", {}, GD.el("i", { class: "swatch", style: `--c:${GD.colour(m)}` }), m.label, " ", GD.data.headline[m.arm] === m.id && GD.el("span", { class: "chip neutral", text: "headline" })),
           GD.el("td", { text: columns[1][2](m) }), GD.el("td", { text: GD.modeName(m.mode) }),
-          GD.el("td", { class: "num", text: `${GD.num(s.top1)} ± ${GD.num(s.top1sd)}` }),
+          GD.el("td", { class: "num meter", style: `--c:${GD.colour(m)};--v:${GD.num(s.top1)}%`, text: `${GD.num(s.top1)} ± ${GD.num(s.top1sd)}` }),
           GD.el("td", { class: "num", text: `${GD.num(s.lo)}–${GD.num(s.hi)}` }),
           GD.el("td", { class: "num", text: GD.num(s.top5) }), GD.el("td", { class: "num", text: GD.num(s.f1) }),
           GD.el("td", { class: "num", text: GD.num(s.ece) }));
@@ -1048,15 +1369,20 @@ GD.register("gaps", {
     const state = GD.state.gaps || (GD.state.gaps = { a: GD.data.headline.g2, b: GD.data.headline.g3, seed: 0, where: "test", all: false });
     const year = (arm) => GD.data.generations[arm].year;
 
+    const mark = { real: "check", tied: "equal", mixed: "alert" };
     root.appendChild(GD.el("div", { class: "grid cols-3" }, GD.data.comparisons.map((pair) => {
       const r = pair.test;
       const v = GD.verdictOf(r.seeds);
-      return GD.el("section", { class: "card pair" },
-        GD.el("div", { class: "card-head" }, GD.el("h2", { text: `${year(pair.b)} against ${year(pair.a)}` }), GD.el("span", { class: `chip ${v.tone}`, text: v.text })),
+      return GD.el("section", { class: `card pair ${v.tone}`, style: `--a:var(--${pair.a});--b:var(--${pair.b})` },
+        GD.el("div", { class: "card-head" }, GD.el("h2", { text: `${year(pair.b)} against ${year(pair.a)}` }),
+          GD.el("span", { class: `chip ${v.tone}` }, GD.icon(mark[v.tone]), v.text)),
+        GD.el("div", { class: "versus" }, GD.gem(`var(--${pair.b})`), GD.headline(pair.b).label, ` ${GD.pct(r.accB)}`),
+        GD.el("div", { class: "versus" }, GD.gem(`var(--${pair.a})`), GD.headline(pair.a).label, ` ${GD.pct(r.accA)}`),
         GD.el("div", { class: "diff" }, GD.pts(r.diff), GD.el("small", { text: "points" })),
         GD.el("div", { class: "muted", text: `95% interval ${GD.pts(r.lo)} to ${GD.pts(r.hi)} (paired bootstrap)` }),
-        GD.el("div", { class: "muted", text: `${GD.headline(pair.b).label} ${GD.pct(r.accB)} · ${GD.headline(pair.a).label} ${GD.pct(r.accA)}` }),
-        GD.el("div", { class: "seeds" }, r.seeds.map((s) => GD.el("span", { class: `seed${s.p < 0.05 ? " sig" : ""}`, text: `seed ${s.seed}: p ${s.p < 0.0001 ? "" : "= "}${GD.pval(s.p)}` }))));
+        GD.el("div", { class: "seed-dots" }, r.seeds.map((s) => GD.el("div", { class: `seed-dot${s.p < 0.05 ? " sig" : ""}`, title: s.p < 0.05 ? "significant at 0.05" : "not significant" },
+          GD.el("i", {}, GD.icon(s.p < 0.05 ? "check" : "equal")), GD.el("span", { text: `seed ${s.seed}` }),
+          GD.el("small", { text: `p ${s.p < 0.0001 ? "" : "= "}${GD.pval(s.p)}` })))));
     })));
 
     const rows = GD.data.comparisons.map((pair) => ({
@@ -1122,7 +1448,8 @@ function compareCard(state) {
     GD.el("div", { class: "matrix" },
       tile(here.both, "photos both get right"), tile(here.aOnly, "only A gets right"),
       tile(here.bOnly, "only B gets right"), tile(here.neither, "both get wrong")),
-    GD.el("p", { class: `verdict${here.p < 0.05 ? " real" : ""}` }, GD.el("b", { text: `p ${here.p < 0.0001 ? "" : "= "}${GD.pval(here.p)}. ` }), sentence),
+    GD.el("p", { class: `verdict${here.p < 0.05 ? " real" : ""}` }, GD.icon(here.p < 0.05 ? "check" : "equal"),
+      GD.el("b", { text: `p ${here.p < 0.0001 ? "" : "= "}${GD.pval(here.p)}` }), GD.el("span", { text: sentence })),
     differ.length > 0 && GD.el("div", { class: "card-head", style: "margin-top:12px" }, GD.el("h3", { text: `The ${differ.length} photos they disagree on` }),
       differ.length > 12 && GD.el("button", { type: "button", class: "btn", "data-test": "show-all", onclick: () => { state.all = !state.all; GD.refresh(); }, text: state.all ? "Show fewer" : "Show all" })),
     GD.el("div", { class: "gallery" }, shown.map((i) => {
@@ -1164,7 +1491,7 @@ GD.register("trust", {
         height: 270, x: [0.1, 1], y: [0.3, 1], yTicks: GD.ticks(0.3, 1, 0.1), marker,
         xTicks: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((v) => [v / 100, `${v}%`]),
         xLabel: "share of photos the model answers, most confident first",
-        series: arms.map((arm) => ({ name: GD.genName(arm), colour: `var(--${arm})`, points: points(GD.headline(arm)) })),
+        series: arms.map((arm) => ({ name: GD.genName(arm), colour: `var(--${arm})`, area: arm === "g3", points: points(GD.headline(arm)) })),
         tip: (at) => {
           const k = Math.round(at * total);
           return [`Answering ${k} of ${total} photos`, ...arms.map((arm) => `${GD.genName(arm)}: ${GD.pct(GD.headline(arm).coverage[k - 1])} right`)];
@@ -1178,16 +1505,18 @@ GD.register("trust", {
       readout.replaceChildren(...arms.map((arm) => {
         const model = GD.headline(arm);
         const gain = GD.atCoverage(model, state.coverage).accuracy - model.stats.test.top1;
-        return GD.el("div", { class: "tile", style: `--c:var(--${arm})` },
-          GD.el("span", { text: `${GD.genName(arm)} · ${model.label}` }),
-          GD.el("b", { text: GD.pct(GD.atCoverage(model, state.coverage).accuracy) }),
-          GD.el("span", { text: `${GD.pts(gain)} points against answering everything` }));
+        const accuracy = GD.atCoverage(model, state.coverage).accuracy;
+        return GD.el("div", { class: "tile" }, GD.ring(accuracy, `var(--${arm})`, GD.pct(accuracy)),
+          GD.el("div", {}, GD.el("strong", { text: GD.genName(arm) }), GD.el("span", { text: model.label }),
+            GD.el("span", { text: `${GD.pts(gain)} points against answering everything` })));
       }));
     };
     const slider = GD.el("input", {
       type: "range", min: "30", max: "100", step: "1", value: state.coverage, "data-test": "coverage", "aria-label": "share of photos answered",
-      oninput: (event) => { state.coverage = Number(event.target.value); update(); chart.draw(); },
+      oninput: (event) => { state.coverage = Number(event.target.value); fill(); update(); chart.draw(); },
     });
+    const fill = () => slider.style.setProperty("--fill", `${((state.coverage - 30) / 70) * 100}%`);
+    fill();
     update();
     root.appendChild(GD.card("Let the model say “not sure”", "accuracy on the photos it chooses to answer", label, slider, readout,
       GD.el("div", { class: "legend" }, arms.map((arm) => GD.el("span", {}, GD.el("i", { class: "key line", style: `--c:var(--${arm})` }), GD.genName(arm)))),
@@ -1197,7 +1526,7 @@ GD.register("trust", {
       `bars on the dashed line are honest · ${GD.data.meta.eceBins} confidence bins, all seeds`,
       GD.el("div", { class: "grid cols-3" }, arms.map((arm) => {
         const model = GD.headline(arm);
-        return GD.el("div", {}, GD.el("h3", { text: `${GD.genName(arm)} · ${model.label}` }),
+        return GD.el("div", {}, GD.el("div", { class: "model-head" }, GD.gem(`var(--${arm})`), GD.el("h3", { text: `${GD.genName(arm)} · ${model.label}` })),
           GD.el("div", { class: "muted", text: `calibration error ${GD.pct(model.stats.test.ece)} (lower is better)` }),
           GD.chartBox(`reliability ${arm}`, (box) => GD.reliability(box, model.calibration, `var(--${arm})`, `reliability of ${model.label}`)));
       })),
@@ -1276,8 +1605,8 @@ function explorerTab(root, state) {
     GD.select("cls", [["", "All classes"], ...GD.data.classes.map((name, i) => [String(i), name])], state.cls, set("cls"), "Class"),
     GD.select("seed", GD.headline("g3").seeds.map((s) => [s, `seed ${s}`]), state.seed, set("seed"), "Run"),
     GD.el("button", { type: "button", class: "btn", "data-test": "random", onclick: () => { if (list.length) { state.image = list[Math.floor(Math.random() * list.length)]; GD.selectPhoto(); } }, text: "Random photo" }),
-    GD.el("button", { type: "button", class: "btn", "data-test": "prev", onclick: () => GD.stepPhoto(-1), text: "‹ Previous" }),
-    GD.el("button", { type: "button", class: "btn", "data-test": "next", onclick: () => GD.stepPhoto(1), text: "Next ›" }),
+    GD.el("button", { type: "button", class: "btn", "data-test": "prev", title: "Previous photo ([)", "aria-label": "previous photo", onclick: () => GD.stepPhoto(-1) }, GD.icon("left")),
+    GD.el("button", { type: "button", class: "btn", "data-test": "next", title: "Next photo (])", "aria-label": "next photo", onclick: () => GD.stepPhoto(1) }, GD.icon("right")),
     GD.el("span", { class: "muted", text: `${list.length} photo${list.length === 1 ? "" : "s"}` })));
   if (!list.length) {
     root.appendChild(GD.card(null, null, GD.el("p", { class: "muted", text: "No test photo matches these choices." })));
@@ -1304,7 +1633,7 @@ GD.drawPhoto = function (detail, state) {
     const model = GD.headline(arm);
     const ok = GD.right(arm, state.seed, i);
     return GD.el("div", { class: "pred", style: `--c:var(--${arm})` },
-      GD.el("h3", {}, GD.genName(arm), GD.el("span", { class: `chip ${ok ? "good" : "bad"}`, text: ok ? "✓ right" : "✗ wrong" })),
+      GD.el("h3", {}, GD.genName(arm), GD.el("span", { class: `chip ${ok ? "good" : "bad"}` }, GD.icon(ok ? "check" : "alert"), ok ? "right" : "wrong")),
       GD.el("div", { class: "muted", text: model.label }),
       GD.data.explorer[arm][state.seed][i].map(([cls, probability]) => GD.el("div", { class: `prob${cls === image.cls ? " truth" : ""}` },
         GD.el("div", {}, GD.el("span", { text: `${cls === image.cls ? "✓ " : ""}${GD.className(cls)}` }), GD.el("span", { text: GD.pct(probability) })),
@@ -1367,7 +1696,7 @@ function pairsTab(root) {
   const example = (cls) => GD.data.images.findIndex((image) => image.cls === cls);
   root.appendChild(GD.el("div", { class: "grid cols-3" }, ["g1", "g2", "g3"].map((arm) => GD.card(GD.genName(arm), GD.headline(arm).label,
     GD.el("ul", { class: "pairlist" }, GD.data.confusions[arm].map(([actual, guess, count]) => GD.el("li", {},
-      GD.photos.images && GD.picture(example(actual)), GD.photos.images && GD.picture(example(guess)),
+      GD.photos.images && GD.picture(example(actual)), GD.photos.images && GD.icon("right"), GD.photos.images && GD.picture(example(guess)),
       GD.el("span", {}, GD.el("b", { text: GD.className(actual) }), ` taken for ${GD.className(guess)}`),
       GD.el("span", { class: "times", text: `×${count}` }))))))));
   root.appendChild(GD.el("p", { class: "muted", text: "Counts add up the five seeds. Small photos, where shown, are examples of each class." }));
@@ -1420,7 +1749,7 @@ function partOne(root) {
   const names = { "dt-allpix": "One tree, whole image", "pdt-allpix": "Pruned tree, whole image", "dt-rings400": "One tree, 400-px rings", "random16-rings400": "16 trees, random subsets", "hh16-rings400": "16 trees, Half&Half" };
   const rows = ladder.map((r) => ({ label: names[r.model] || r.model, value: r.cv_acc, colour: "var(--g1)", tip: [names[r.model] || r.model, `${GD.pct(r.cv_acc)} ± ${GD.num(r.cv_acc_std)} across folds`] }));
   root.appendChild(GD.card("Building the 2015 pipeline up, step by step", "cross-validation on the training photos, not the test set",
-    GD.chartBox("ladder", (box) => GD.barChart(box, { rows, max: 1 }))));
+    GD.chartBox("ladder", (box) => GD.barChart(box, { rows, max: 1, deltas: true }))));
 
   const order = ["all", "3200", "1600", "800", "400", "200"];
   const ringPoints = order.map((size, i) => [i, (ring.find((r) => r.ring_size === size) || {}).cv_acc]).filter((p) => p[1] !== undefined);
@@ -1428,13 +1757,13 @@ function partOne(root) {
   const series = (selection) => sizes.map((n, i) => [i, (committee.find((r) => r.selection === selection && Number(r.n_trees) === n) || {}).cv_acc]).filter((p) => p[1] !== undefined);
   root.appendChild(GD.el("div", { class: "grid cols-2" },
     GD.card("Smaller rings score higher", "one tree, cross-validation",
-      GD.chartBox("ring size", (box) => GD.lineChart(box, { height: 230, x: [-0.2, 5.2], y: [0.3, 0.8], yTicks: GD.ticks(0.3, 0.8, 0.1), xTicks: order.map((s, i) => [i, s === "all" ? "whole" : `${s} px`]), xLabel: "ring size", series: [{ colour: "var(--g1)", points: ringPoints, dots: true }],
+      GD.chartBox("ring size", (box) => GD.lineChart(box, { height: 230, x: [-0.2, 5.2], y: [0.3, 0.8], yTicks: GD.ticks(0.3, 0.8, 0.1), xTicks: order.map((s, i) => [i, s === "all" ? "whole" : `${s} px`]), xLabel: "ring size", series: [{ colour: "var(--g1)", points: ringPoints, dots: true, area: true }],
         tip: (i) => [order[i] === "all" ? "Whole image" : `${order[i]}-pixel rings`, `${GD.pct(ringPoints[i][1])} cross-validation accuracy`] })),
       GD.el("p", { class: "muted", text: "The final models use 400-px rings, although 200-px rings scored higher in cross-validation." })),
     GD.card("More trees help, by less each time", "400-px rings, cross-validation",
       GD.el("div", { class: "legend" }, GD.el("span", {}, GD.el("i", { class: "key line", style: "--c:var(--g1)" }), "Half&Half"), GD.el("span", {}, GD.el("i", { class: "key line", style: "--c:var(--text-3)" }), "random subsets (dashed)")),
       GD.chartBox("committee size", (box) => GD.lineChart(box, { height: 230, x: [-0.2, 5.2], y: [0.3, 0.8], yTicks: GD.ticks(0.3, 0.8, 0.1), xTicks: sizes.map((n, i) => [i, String(n)]), xLabel: "trees in the committee",
-        series: [{ colour: "var(--g1)", points: series("halfhalf"), dots: true }, { colour: "var(--text-3)", points: series("random"), dots: true, dash: "5 4" }],
+        series: [{ colour: "var(--g1)", points: series("halfhalf"), dots: true, area: true }, { colour: "var(--text-3)", points: series("random"), dots: true, dash: "5 4" }],
         tip: (i) => [`${sizes[i]} tree${sizes[i] > 1 ? "s" : ""}`, `Half&Half ${GD.pct(series("halfhalf")[i][1])}`, `Random ${GD.pct(series("random")[i][1])}`] })))));
 }
 
@@ -1496,11 +1825,11 @@ GD.register("method", {
 
     root.appendChild(GD.el("div", { class: "grid cols-3" }, ["g1", "g2", "g3"].map((arm) => {
       const g = GD.data.generations[arm];
-      return GD.card(`${g.tag} · ${g.year}`, g.paper, GD.el("h3", { text: g.title }),
+      return GD.card(`${g.tag} · ${g.year}`, g.paper, GD.el("div", { class: "model-head" }, GD.gem(`var(--${arm})`), GD.el("h3", { text: g.title })),
         GD.el("div", { class: "steps" }, g.steps.map((step) => GD.el("div", { class: "step", style: `--c:var(--${arm})`, text: step }))));
     })));
 
-    const item = (text) => GD.el("li", { text });
+    const item = (text, mark = "check") => GD.el("li", {}, GD.icon(mark), GD.el("span", { text }));
     root.appendChild(GD.el("div", { class: "grid cols-2" },
       GD.card("Same conditions for everyone", null, GD.el("ul", { class: "plain" },
         item(`${meta.classes} gemstone classes; ${meta.train.toLocaleString("en-GB")} training and ${meta.test} test photos, fixed in advance.`),
@@ -1508,13 +1837,13 @@ GD.register("method", {
         item("Every model writes the same prediction file, scored by the same program."),
         item(`Five seeds per model; 95% bootstrap intervals; exact McNemar tests for paired comparisons.`),
         item("Headline results for 2015 and 2022 use label-free masks, so no true class leaks into the input."))),
-      GD.card("What this cannot show", null, GD.el("ul", { class: "plain" },
-        item(`Only ${meta.test} test photos, 4–5 per class: small differences are noise.`),
-        item("The headline models were chosen with the test scores in view, so read their accuracy as slightly optimistic."),
-        frozen > forest && item(`The 2022 headline is the Random Forest, the paper's best model. In our rebuild its frozen ResNet baselines score higher (up to ${GD.num(frozen)}% against ${GD.num(forest)}%).`),
-        item(`Our 2022 rebuild matches the paper on ${inside} of ${GD.data.reference.anchor.length} reference rows, so it is a partial reproduction.`),
-        item("The 2025 networks were trained on Colab; their weights are not in the repository, so this page shows stored predictions."),
-        item("Speed, model size and robustness to new lighting or backgrounds were not measured.")))));
+      GD.card("What this cannot show", null, GD.el("ul", { class: "plain limits" },
+        item(`Only ${meta.test} test photos, 4–5 per class: small differences are noise.`, "alert"),
+        item("The headline models were chosen with the test scores in view, so read their accuracy as slightly optimistic.", "alert"),
+        frozen > forest && item(`The 2022 headline is the Random Forest, the paper's best model. In our rebuild its frozen ResNet baselines score higher (up to ${GD.num(frozen)}% against ${GD.num(forest)}%).`, "alert"),
+        item(`Our 2022 rebuild matches the paper on ${inside} of ${GD.data.reference.anchor.length} reference rows, so it is a partial reproduction.`, "alert"),
+        item("The 2025 networks were trained on Colab; their weights are not in the repository, so this page shows stored predictions.", "alert"),
+        item("Speed, model size and robustness to new lighting or backgrounds were not measured.", "alert")))));
 
     root.appendChild(GD.card("Does our 2022 rebuild match the 2022 paper?", `${inside} of ${GD.data.reference.anchor.length} paper figures fall inside our 95% interval`,
       GD.el("div", { class: "scroll-x" }, GD.el("table", { class: "t" },
@@ -1538,8 +1867,8 @@ GD.register("method", {
 
     const result = GD.el("div", { id: "selftest-result" });
     root.appendChild(GD.card("Checks behind the numbers", `data ${meta.fingerprint} · predictions as of commit ${meta.commit}`,
-      GD.el("ul", { class: "plain" }, meta.checks.map((text) => item(`✓ ${text}`)),
-        meta.skipped.length > 0 && item(`Not used (different file layout): ${meta.skipped.join(", ")}`)),
+      GD.el("ul", { class: "plain" }, meta.checks.map((text) => item(text)),
+        meta.skipped.length > 0 && item(`Not used (different file layout): ${meta.skipped.join(", ")}`, "alert")),
       GD.el("p", { class: "muted", text: "Rebuild with: python scripts/build_dashboard.py (add --viva for photos)." }),
       GD.el("button", { type: "button", class: "btn primary no-print", "data-action": "selftest", onclick: () => GD.runSelftest(), text: "Run page self-test" }),
       result));

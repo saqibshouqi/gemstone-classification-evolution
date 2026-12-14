@@ -59,8 +59,8 @@ function explorerTab(root, state) {
     GD.select("cls", [["", "All classes"], ...GD.data.classes.map((name, i) => [String(i), name])], state.cls, set("cls"), "Class"),
     GD.select("seed", GD.headline("g3").seeds.map((s) => [s, `seed ${s}`]), state.seed, set("seed"), "Run"),
     GD.el("button", { type: "button", class: "btn", "data-test": "random", onclick: () => { if (list.length) { state.image = list[Math.floor(Math.random() * list.length)]; GD.selectPhoto(); } }, text: "Random photo" }),
-    GD.el("button", { type: "button", class: "btn", "data-test": "prev", onclick: () => GD.stepPhoto(-1), text: "‹ Previous" }),
-    GD.el("button", { type: "button", class: "btn", "data-test": "next", onclick: () => GD.stepPhoto(1), text: "Next ›" }),
+    GD.el("button", { type: "button", class: "btn", "data-test": "prev", title: "Previous photo ([)", "aria-label": "previous photo", onclick: () => GD.stepPhoto(-1) }, GD.icon("left")),
+    GD.el("button", { type: "button", class: "btn", "data-test": "next", title: "Next photo (])", "aria-label": "next photo", onclick: () => GD.stepPhoto(1) }, GD.icon("right")),
     GD.el("span", { class: "muted", text: `${list.length} photo${list.length === 1 ? "" : "s"}` })));
   if (!list.length) {
     root.appendChild(GD.card(null, null, GD.el("p", { class: "muted", text: "No test photo matches these choices." })));
@@ -87,7 +87,7 @@ GD.drawPhoto = function (detail, state) {
     const model = GD.headline(arm);
     const ok = GD.right(arm, state.seed, i);
     return GD.el("div", { class: "pred", style: `--c:var(--${arm})` },
-      GD.el("h3", {}, GD.genName(arm), GD.el("span", { class: `chip ${ok ? "good" : "bad"}`, text: ok ? "✓ right" : "✗ wrong" })),
+      GD.el("h3", {}, GD.genName(arm), GD.el("span", { class: `chip ${ok ? "good" : "bad"}` }, GD.icon(ok ? "check" : "alert"), ok ? "right" : "wrong")),
       GD.el("div", { class: "muted", text: model.label }),
       GD.data.explorer[arm][state.seed][i].map(([cls, probability]) => GD.el("div", { class: `prob${cls === image.cls ? " truth" : ""}` },
         GD.el("div", {}, GD.el("span", { text: `${cls === image.cls ? "✓ " : ""}${GD.className(cls)}` }), GD.el("span", { text: GD.pct(probability) })),
@@ -150,7 +150,7 @@ function pairsTab(root) {
   const example = (cls) => GD.data.images.findIndex((image) => image.cls === cls);
   root.appendChild(GD.el("div", { class: "grid cols-3" }, ["g1", "g2", "g3"].map((arm) => GD.card(GD.genName(arm), GD.headline(arm).label,
     GD.el("ul", { class: "pairlist" }, GD.data.confusions[arm].map(([actual, guess, count]) => GD.el("li", {},
-      GD.photos.images && GD.picture(example(actual)), GD.photos.images && GD.picture(example(guess)),
+      GD.photos.images && GD.picture(example(actual)), GD.photos.images && GD.icon("right"), GD.photos.images && GD.picture(example(guess)),
       GD.el("span", {}, GD.el("b", { text: GD.className(actual) }), ` taken for ${GD.className(guess)}`),
       GD.el("span", { class: "times", text: `×${count}` }))))))));
   root.appendChild(GD.el("p", { class: "muted", text: "Counts add up the five seeds. Small photos, where shown, are examples of each class." }));

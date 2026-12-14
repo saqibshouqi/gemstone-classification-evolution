@@ -117,23 +117,56 @@ GD.zoom = function (source) {
 };
 GD.closeOverlays = () => { GD.$("#lightbox").hidden = true; GD.$("#help").hidden = true; };
 
+/* art: icons and the gem are symbols defined once in the page */
+GD.ICON_FOR = { overview: "home", results: "bars", gaps: "scale", trust: "shield", errors: "search", helps: "sliders", method: "book" };
+GD.icon = (name) => {
+  const svg = GD.svg("svg", { class: "ico", "aria-hidden": "true" });
+  GD.svg("use", { href: `#i-${name}` }, svg);
+  return svg;
+};
+GD.gem = (colour) => {
+  const svg = GD.svg("svg", { class: "gem", "aria-hidden": "true", style: `color:${colour}` });
+  GD.svg("use", { href: "#gem" }, svg);
+  return svg;
+};
+/* a share shown as a ring with its figure in the middle */
+GD.ring = (value, colour, text) => {
+  const radius = 52;
+  const around = 2 * Math.PI * radius;
+  const svg = GD.svg("svg", { class: "ring", viewBox: "0 0 120 120", "aria-hidden": "true" });
+  GD.svg("circle", { class: "ring-track", cx: 60, cy: 60, r: radius }, svg);
+  GD.svg("circle", { class: "ring-value", cx: 60, cy: 60, r: radius, "stroke-dasharray": `${(value * around).toFixed(1)} ${around.toFixed(1)}`, transform: "rotate(-90 60 60)", style: `stroke:${colour}` }, svg);
+  return GD.el("div", { class: "gauge" }, svg, GD.el("b", { class: "big", text }));
+};
+/* make the figures in a sentence stand out */
+GD.emphasise = (text) => String(text)
+  .split(/([+−]\d+(?:\.\d+)?(?: points)?|\d+(?:\.\d+)?%|\b\d+ of \d+\b)/g)
+  .map((part, i) => (i % 2 ? GD.el("strong", { text: part }) : part));
+
 /* drawing and navigation */
 GD.header = function (id) {
   const view = GD.views[id];
-  let answer = "";
-  try { answer = view.answer(); } catch (error) { GD.report(error, `${id} summary`); }
   return GD.el("header", { class: "view-head" },
-    GD.el("div", { class: "eyebrow", text: `${GD.order.indexOf(id) + 1} / ${GD.order.length} · ${view.nav}` }),
-    GD.el("h1", { text: view.title }), GD.el("p", { class: "answer", text: answer }));
+    GD.el("div", { class: "head-icon" }, GD.icon(GD.ICON_FOR[id])),
+    GD.el("div", {},
+      GD.el("div", { class: "eyebrow", text: `${GD.order.indexOf(id) + 1} / ${GD.order.length} · ${view.nav}` }),
+      GD.el("h1", { text: view.title })));
+};
+GD.takeaway = function (id) {
+  let answer = "";
+  try { answer = GD.views[id].answer(); } catch (error) { GD.report(error, `${id} summary`); }
+  return GD.el("div", { class: "takeaway" }, GD.icon("spark"), GD.el("p", {}, GD.emphasise(answer)));
 };
 GD.footer = function (id) {
   const index = GD.order.indexOf(id);
-  const link = (step, text) => {
+  const link = (step) => {
     const target = GD.order[index + step];
     if (!target) return GD.el("span");
-    return GD.el("button", { type: "button", "data-nav": target, onclick: () => GD.go(target), text: text(GD.views[target].nav) });
+    const name = GD.views[target].nav;
+    return GD.el("button", { type: "button", class: step > 0 ? "next" : "prev", "data-nav": target, onclick: () => GD.go(target) },
+      step > 0 ? [name, GD.icon("right")] : [GD.icon("left"), name]);
   };
-  return GD.el("div", { class: "view-nav" }, link(-1, (name) => `← ${name}`), link(1, (name) => `${name} →`));
+  return GD.el("div", { class: "view-nav" }, link(-1), link(1));
 };
 GD.draw = function (id) {
   const view = GD.views[id];
@@ -145,13 +178,14 @@ GD.draw = function (id) {
     return;
   }
   const body = GD.el("div", { class: "stack" });
-  section.replaceChildren(GD.header(id), body, GD.footer(id));
+  section.replaceChildren(GD.header(id), GD.takeaway(id), body, GD.footer(id));
   GD.safe(body, (container) => { view.draw(container); GD.drawCharts(container); }, id);
 };
 /* redraw the current section after a control changed, keeping the scroll position and focus */
 GD.refresh = function () {
   const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.test : null;
   const scroll = window.scrollY;
+  GD.$(`#view-${GD.current}`).classList.remove("entering"); /* redrawing must not replay the entrance */
   GD.draw(GD.current);
   window.scrollTo(0, scroll);
   if (focused) {
@@ -168,10 +202,23 @@ GD.go = function (id) {
     else button.removeAttribute("aria-current");
   });
   GD.draw(target);
+  GD.enter(target);
   window.scrollTo(0, 0);
   if (location.hash !== `#${target}`) {
     try { history.replaceState(null, "", `#${target}`); } catch (error) { /* some browsers refuse on file:// */ }
   }
+};
+/* play the entrance animation once and show how far through the sections we are */
+GD.enter = function (id) {
+  const bar = GD.$("#progress");
+  if (bar) bar.style.width = `${((GD.order.indexOf(id) + 1) / GD.order.length) * 100}%`;
+  GD.$$(".view.entering").forEach((section) => section.classList.remove("entering"));
+  if (GD.quiet) return;
+  const section = GD.$(`#view-${id}`);
+  void section.offsetWidth; /* restart the animation if this section is opened again */
+  section.classList.add("entering");
+  clearTimeout(GD.enterTimer);
+  GD.enterTimer = setTimeout(() => section.classList.remove("entering"), 1500);
 };
 GD.step = (delta) => {
   const next = GD.order[GD.order.indexOf(GD.current) + delta];
@@ -214,7 +261,7 @@ GD.init = function () {
   GD.setTheme(GD.store.get("gd-theme") === "dark" ? "dark" : "light");
   GD.$("#nav").replaceChildren(...GD.order.map((id, index) => GD.el("button", {
     type: "button", "data-view": id, title: GD.views[id].nav, onclick: () => GD.go(id),
-  }, GD.el("span", { class: "num", text: index + 1 }), GD.el("span", { class: "nav-text", text: GD.views[id].nav }))));
+  }, GD.icon(GD.ICON_FOR[id]), GD.el("span", { class: "nav-text", text: GD.views[id].nav }), GD.el("span", { class: "nav-key", text: index + 1 }))));
   GD.$("#btn-theme").addEventListener("click", GD.guard(GD.toggleTheme));
   GD.$("#btn-full").addEventListener("click", GD.guard(GD.toggleFullscreen));
   GD.$("#btn-help").addEventListener("click", () => { GD.$("#help").hidden = false; });

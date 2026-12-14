@@ -25,15 +25,20 @@ GD.register("gaps", {
     const state = GD.state.gaps || (GD.state.gaps = { a: GD.data.headline.g2, b: GD.data.headline.g3, seed: 0, where: "test", all: false });
     const year = (arm) => GD.data.generations[arm].year;
 
+    const mark = { real: "check", tied: "equal", mixed: "alert" };
     root.appendChild(GD.el("div", { class: "grid cols-3" }, GD.data.comparisons.map((pair) => {
       const r = pair.test;
       const v = GD.verdictOf(r.seeds);
-      return GD.el("section", { class: "card pair" },
-        GD.el("div", { class: "card-head" }, GD.el("h2", { text: `${year(pair.b)} against ${year(pair.a)}` }), GD.el("span", { class: `chip ${v.tone}`, text: v.text })),
+      return GD.el("section", { class: `card pair ${v.tone}`, style: `--a:var(--${pair.a});--b:var(--${pair.b})` },
+        GD.el("div", { class: "card-head" }, GD.el("h2", { text: `${year(pair.b)} against ${year(pair.a)}` }),
+          GD.el("span", { class: `chip ${v.tone}` }, GD.icon(mark[v.tone]), v.text)),
+        GD.el("div", { class: "versus" }, GD.gem(`var(--${pair.b})`), GD.headline(pair.b).label, ` ${GD.pct(r.accB)}`),
+        GD.el("div", { class: "versus" }, GD.gem(`var(--${pair.a})`), GD.headline(pair.a).label, ` ${GD.pct(r.accA)}`),
         GD.el("div", { class: "diff" }, GD.pts(r.diff), GD.el("small", { text: "points" })),
         GD.el("div", { class: "muted", text: `95% interval ${GD.pts(r.lo)} to ${GD.pts(r.hi)} (paired bootstrap)` }),
-        GD.el("div", { class: "muted", text: `${GD.headline(pair.b).label} ${GD.pct(r.accB)} · ${GD.headline(pair.a).label} ${GD.pct(r.accA)}` }),
-        GD.el("div", { class: "seeds" }, r.seeds.map((s) => GD.el("span", { class: `seed${s.p < 0.05 ? " sig" : ""}`, text: `seed ${s.seed}: p ${s.p < 0.0001 ? "" : "= "}${GD.pval(s.p)}` }))));
+        GD.el("div", { class: "seed-dots" }, r.seeds.map((s) => GD.el("div", { class: `seed-dot${s.p < 0.05 ? " sig" : ""}`, title: s.p < 0.05 ? "significant at 0.05" : "not significant" },
+          GD.el("i", {}, GD.icon(s.p < 0.05 ? "check" : "equal")), GD.el("span", { text: `seed ${s.seed}` }),
+          GD.el("small", { text: `p ${s.p < 0.0001 ? "" : "= "}${GD.pval(s.p)}` })))));
     })));
 
     const rows = GD.data.comparisons.map((pair) => ({
@@ -99,7 +104,8 @@ function compareCard(state) {
     GD.el("div", { class: "matrix" },
       tile(here.both, "photos both get right"), tile(here.aOnly, "only A gets right"),
       tile(here.bOnly, "only B gets right"), tile(here.neither, "both get wrong")),
-    GD.el("p", { class: `verdict${here.p < 0.05 ? " real" : ""}` }, GD.el("b", { text: `p ${here.p < 0.0001 ? "" : "= "}${GD.pval(here.p)}. ` }), sentence),
+    GD.el("p", { class: `verdict${here.p < 0.05 ? " real" : ""}` }, GD.icon(here.p < 0.05 ? "check" : "equal"),
+      GD.el("b", { text: `p ${here.p < 0.0001 ? "" : "= "}${GD.pval(here.p)}` }), GD.el("span", { text: sentence })),
     differ.length > 0 && GD.el("div", { class: "card-head", style: "margin-top:12px" }, GD.el("h3", { text: `The ${differ.length} photos they disagree on` }),
       differ.length > 12 && GD.el("button", { type: "button", class: "btn", "data-test": "show-all", onclick: () => { state.all = !state.all; GD.refresh(); }, text: state.all ? "Show fewer" : "Show all" })),
     GD.el("div", { class: "gallery" }, shown.map((i) => {

@@ -16,6 +16,7 @@ import hashlib
 import html
 import io
 import json
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -75,6 +76,66 @@ GENERATIONS = {
     "g3": {"tag": "G3", "year": 2025, "paper": "Kamatar et al.", "title": "Fine-tuned deep networks",
            "steps": ["Whole photo", "Pretrained CNN", "Fine-tuned on gemstones"]},
 }
+
+
+# 24 x 24 line icons, drawn with the current text colour
+ICONS = {
+    "home": '<path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9M10 19v-5h4v5"/>',
+    "bars": '<path d="M3 20h18M6 17v-6M12 17V5M18 17v-9"/>',
+    "scale": '<path d="M12 4v16M7 20h10M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/>',
+    "shield": '<path d="M12 3l7 3v5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V6zM8.7 12.1l2.3 2.3 4.4-4.6"/>',
+    "search": '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+    "sliders": '<path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/>',
+    "book": '<path d="M5 19V5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2 2 2 0 0 0 2 2h12v-4M9 8h6"/>',
+    "theme": '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+    "full": '<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>',
+    "help": '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.9.6c0 1.7-2.5 2-2.5 3.6M12 17h.01"/>',
+    "spark": '<path d="M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9z" fill="currentColor"/>',
+    "check": '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    "equal": '<path d="M6 9.5h12M6 14.5h12"/>',
+    "alert": '<path d="M12 4l9 16H3zM12 10v4M12 17h.01"/>',
+    "bolt": '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+    "gauge": '<path d="M4 18a8 8 0 1 1 16 0M12 18l4-5"/>',
+    "filter": '<path d="M4 5h16l-6 7v5l-4 2v-7z"/>',
+    "left": '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+    "right": '<path d="M5 12h14M13 6l6 6-6 6"/>',
+}
+
+
+def gem_symbol() -> str:
+    """A round brilliant seen from above: facets shaded over one base colour (currentColor)."""
+    def at(radius: float, degrees: float) -> str:
+        angle = math.radians(degrees - 90)
+        return f"{50 + radius * math.cos(angle):.1f},{50 + radius * math.sin(angle):.1f}"
+
+    facets = []  # (corners, direction the facet faces, tint)
+    for i in range(8):
+        a = 45 * i
+        facets.append(([at(22, a), at(35, a + 22.5), at(22, a + 45)], a + 22.5, 0.14))
+        facets.append(([at(35, a - 22.5), at(22, a), at(35, a + 22.5), at(48, a)], a, -0.05))
+        facets.append(([at(35, a + 22.5), at(48, a), at(47, a + 22.5)], a + 12, 0.06))
+        facets.append(([at(35, a + 22.5), at(47, a + 22.5), at(48, a + 45)], a + 33, -0.12))
+    outline = " ".join(at(48 if k % 2 == 0 else 47, 22.5 * k) for k in range(16))
+    parts = [f'<polygon points="{outline}" fill="currentColor"/>']
+    for corners, facing, tint in facets:
+        light = 0.5 * math.cos(math.radians(facing - 315)) + tint  # lit from the top left
+        colour, strength = ("#fff", light) if light > 0 else ("#000", -light * 0.7)
+        parts.append(f'<polygon points="{" ".join(corners)}" fill="{colour}" fill-opacity="{min(strength, 0.6):.2f}" '
+                     f'stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round"/>')
+    table = " ".join(at(22, 45 * i) for i in range(8))
+    parts.append(f'<polygon points="{table}" fill="#fff" fill-opacity=".2" stroke="#fff" stroke-opacity=".6" stroke-width=".9"/>')
+    parts.append(f'<polygon points="{at(20, 270)} {at(20, 315)} {at(20, 0)} 50,50" fill="#fff" fill-opacity=".28"/>')
+    return f'<symbol id="gem" viewBox="0 0 100 100">{"".join(parts)}</symbol>'
+
+
+def sprite() -> str:
+    """Icons and the gem, defined once and reused with <use href="#...">."""
+    icons = "".join(
+        f'<symbol id="i-{name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+        f'stroke-linecap="round" stroke-linejoin="round">{body}</symbol>'
+        for name, body in ICONS.items()
+    )
+    return f'<svg width="0" height="0" style="position:absolute" aria-hidden="true">{icons}{gem_symbol()}</svg>'
 
 
 def fail(message: str) -> None:
@@ -423,55 +484,70 @@ def overview_html(data: dict) -> str:
         seeds = entry["test"]["seeds"]
         return sum(s["p"] < 0.05 for s in seeds), len(seeds)
 
+    def icon(name):
+        return f'<svg class="ico" aria-hidden="true"><use href="#i-{name}"/></svg>'
+
+    def gem(classes=""):
+        return f'<svg class="gem {classes}" aria-hidden="true"><use href="#gem"/></svg>'
+
+    circle = 2 * math.pi * 52
+
     def card(arm):
         model, gen = models[arm], GENERATIONS[arm]
         stats = model["stats"]["test"]
         steps = "".join(f"<li>{esc(step)}</li>" for step in gen["steps"])
         return (
-            f'<article class="gen {arm}"><div class="gen-top"><span class="gen-tag">{gen["tag"]}</span>'
-            f'<span class="gen-year">{gen["year"]}</span></div><h3>{esc(gen["title"])}</h3>'
-            f'<div class="big">{pct(stats["top1"])}<small>%</small></div>'
-            f'<div class="ci">95% interval {pct(stats["lo"])} to {pct(stats["hi"])}</div>'
-            f'<div class="which">{esc(model["label"])}</div><ol class="flow">{steps}</ol></article>'
+            f'<article class="gen {arm}"><div class="gen-top">{gem()}<div>'
+            f'<div class="gen-tag">{gen["tag"]} · {gen["year"]}</div><h3>{esc(gen["title"])}</h3></div></div>'
+            f'<div class="gen-score"><div class="gauge"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true">'
+            f'<circle class="ring-track" cx="60" cy="60" r="52"/><circle class="ring-value" cx="60" cy="60" r="52" '
+            f'stroke-dasharray="{stats["top1"] * circle:.1f} {circle:.1f}" transform="rotate(-90 60 60)"/></svg>'
+            f'<div class="big">{pct(stats["top1"])}<small>%</small></div></div>'
+            f'<div class="gen-meta"><div class="which">{esc(model["label"])}</div>'
+            f'<div class="ci">95% interval<b>{pct(stats["lo"])} to {pct(stats["hi"])}</b></div>'
+            f'<div class="source">after {esc(gen["paper"])}</div></div></div>'
+            f'<ol class="flow">{steps}</ol></article>'
         )
 
     def gap(entry):
         tone, tag = significance(entry)
         k, n = count(entry)
         diff = entry["test"]["diff"] * 100
+        mark = {"real": "check", "tied": "equal", "mixed": "alert"}[tone]
+        short = {"real": "clear gap", "tied": "tied", "mixed": "unclear"}[tone]
         return (
-            f'<div class="gap {tone}"><div class="gap-val">{diff:+.1f}</div><div class="gap-unit">points</div>'
-            f'<div class="gap-tag">{tag}</div><div class="gap-sub">significant on {k} of {n} seeds</div></div>'
+            f'<div class="gap {tone}"><div class="gap-badge"><div class="gap-val">{diff:+.1f}</div>'
+            f'<div class="gap-unit">points</div></div><div class="gap-tag" title="{tag}">{icon(mark)}{short}</div>'
+            f'<div class="gap-sub">{k} of {n} seeds significant</div></div>'
         )
 
     d12, d23 = g12["test"]["diff"] * 100, g23["test"]["diff"] * 100
     tone12, tone23 = significance(g12)[0], significance(g23)[0]
     second = (
-        f"The 2015 and 2022 pipelines are statistically tied ({d12:+.1f} points)." if tone12 == "tied"
-        else f"2022 is {d12:+.1f} points from 2015."
+        f"The 2015 and 2022 pipelines are <strong>statistically tied</strong> ({d12:+.1f} points)." if tone12 == "tied"
+        else f"2022 is <strong>{d12:+.1f} points</strong> from 2015."
     )
     first = (
-        f"Yes for the 2025 networks: {d23:+.1f} points over the 2022 Random Forest." if tone23 == "real" and d23 > 0
-        else f"2025 is {d23:+.1f} points from 2022."
+        f"Yes for the 2025 networks: <strong>{d23:+.1f} points</strong> over the 2022 Random Forest."
+        if tone23 == "real" and d23 > 0 else f"2025 is <strong>{d23:+.1f} points</strong> from 2022."
     )
 
     frozen = [m for m in data["models"] if m["family"] == "g2deep"]
     tuned = [m for m in data["models"] if m["family"] == "g3"]
     span = lambda group: f'{pct(min(m["stats"]["test"]["top1"] for m in group))}–{pct(max(m["stats"]["test"]["top1"] for m in group))}%'
-    findings = []
+    findings = []  # (icon, headline, sentence)
     if frozen and tuned:
-        findings.append(f"<b>Fine-tuning is the step that matters.</b> Fine-tuned networks reach {span(tuned)}, "
-                        f"frozen pretrained ResNets {span(frozen)}.")
+        findings.append(("bolt", "Fine-tuning is the step that matters.",
+                         f"Fine-tuned networks reach {span(tuned)}, frozen pretrained ResNets {span(frozen)}."))
     errors = {arm: models[arm]["stats"]["test"]["ece"] for arm in models}
     lead = ("The 2025 network is the most honest about its confidence." if min(errors, key=errors.get) == "g3"
             else "Stated confidence differs a lot between generations.")
     ranked = ", ".join(f"{models[arm]['label']} {pct(errors[arm])}%" for arm in sorted(errors, key=errors.get))
-    findings.append(f"<b>{lead}</b> Calibration error, lower is better: {ranked}.")
-    findings.append(
-        f"<b>Rejecting doubtful photos helps.</b> Answering its most confident 80%, {models['g3']['label']} "
-        f"rises from {pct(models['g3']['stats']['test']['top1'])}% to "
-        f"{pct(models['g3']['coverage'][round(0.8 * data['meta']['test']) - 1])}%."
-    )
+    findings.append(("gauge", lead, f"Calibration error, lower is better: {ranked}."))
+    findings.append(("filter", "Rejecting doubtful photos helps.",
+                     f"Answering its most confident 80%, {models['g3']['label']} rises from "
+                     f"{pct(models['g3']['stats']['test']['top1'])}% to "
+                     f"{pct(models['g3']['coverage'][round(0.8 * data['meta']['test']) - 1])}%."))
     meta = data["meta"]
     facts = "".join(
         f"<div><b>{value}</b><span>{label}</span></div>" for value, label in (
@@ -479,17 +555,25 @@ def overview_html(data: dict) -> str:
             (meta["test"], "test photos"), (meta["seeds"], "random seeds"),
         )
     )
-    return f"""<header class="view-head">
+    items = "".join(
+        f'<li><span class="f-ico">{icon(mark)}</span><div><b>{title}</b>{text}</div></li>'
+        for mark, title, text in findings
+    )
+    art = gem("g3 g-main") + gem("g1 g-left") + gem("g2 g-low") + gem("gx g-small")
+    return f"""<section class="hero">
+<div>
 <div class="eyebrow">1 / 7 · Overview</div>
 <h1>Did ten years of methods make gemstone classification better?</h1>
 <p class="answer">{first} {second}</p>
-</header>
+<div class="hero-stats">{facts}</div>
+</div>
+<div class="hero-art" id="hero-art">{art}</div>
+</section>
 <div class="gens">{card("g1")}{gap(g12)}{card("g2")}{gap(g23)}{card("g3")}</div>
 <div class="grid overview-grid">
-<section class="card"><div class="card-head"><h2>Top-1 accuracy on the same {meta["test"]} photos</h2>
-<span class="muted">dot: mean of 5 seeds · bar: 95% interval</span></div><div id="ov-chart" class="chart"></div></section>
-<section class="card"><h2>What we found</h2><ul class="findings">{''.join(f'<li>{f}</li>' for f in findings)}</ul>
-<div class="facts">{facts}</div></section>
+<section class="card"><div class="card-head"><h2>Ten years, the same {meta["test"]} photos</h2>
+<span class="muted">top-1 accuracy · mean of 5 seeds · bar: 95% interval</span></div><div id="ov-chart" class="chart"></div></section>
+<section class="card"><h2>What we found</h2><ul class="findings">{items}</ul></section>
 </div>"""
 
 
@@ -536,6 +620,7 @@ def render(data: dict, photo_data: dict) -> str:
     page = template
     for marker, content in (
         ("/*__STYLES__*/", styles),
+        ("<!--__SPRITE__-->", sprite()),
         ("<!--__OVERVIEW__-->", overview_html(data)),
         ("/*__SCRIPTS__*/", scripts),
         ("__PHOTOS__", script_json(photo_data)),

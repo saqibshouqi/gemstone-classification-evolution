@@ -26,7 +26,7 @@ GD.register("trust", {
         height: 270, x: [0.1, 1], y: [0.3, 1], yTicks: GD.ticks(0.3, 1, 0.1), marker,
         xTicks: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((v) => [v / 100, `${v}%`]),
         xLabel: "share of photos the model answers, most confident first",
-        series: arms.map((arm) => ({ name: GD.genName(arm), colour: `var(--${arm})`, points: points(GD.headline(arm)) })),
+        series: arms.map((arm) => ({ name: GD.genName(arm), colour: `var(--${arm})`, area: arm === "g3", points: points(GD.headline(arm)) })),
         tip: (at) => {
           const k = Math.round(at * total);
           return [`Answering ${k} of ${total} photos`, ...arms.map((arm) => `${GD.genName(arm)}: ${GD.pct(GD.headline(arm).coverage[k - 1])} right`)];
@@ -40,16 +40,18 @@ GD.register("trust", {
       readout.replaceChildren(...arms.map((arm) => {
         const model = GD.headline(arm);
         const gain = GD.atCoverage(model, state.coverage).accuracy - model.stats.test.top1;
-        return GD.el("div", { class: "tile", style: `--c:var(--${arm})` },
-          GD.el("span", { text: `${GD.genName(arm)} · ${model.label}` }),
-          GD.el("b", { text: GD.pct(GD.atCoverage(model, state.coverage).accuracy) }),
-          GD.el("span", { text: `${GD.pts(gain)} points against answering everything` }));
+        const accuracy = GD.atCoverage(model, state.coverage).accuracy;
+        return GD.el("div", { class: "tile" }, GD.ring(accuracy, `var(--${arm})`, GD.pct(accuracy)),
+          GD.el("div", {}, GD.el("strong", { text: GD.genName(arm) }), GD.el("span", { text: model.label }),
+            GD.el("span", { text: `${GD.pts(gain)} points against answering everything` })));
       }));
     };
     const slider = GD.el("input", {
       type: "range", min: "30", max: "100", step: "1", value: state.coverage, "data-test": "coverage", "aria-label": "share of photos answered",
-      oninput: (event) => { state.coverage = Number(event.target.value); update(); chart.draw(); },
+      oninput: (event) => { state.coverage = Number(event.target.value); fill(); update(); chart.draw(); },
     });
+    const fill = () => slider.style.setProperty("--fill", `${((state.coverage - 30) / 70) * 100}%`);
+    fill();
     update();
     root.appendChild(GD.card("Let the model say “not sure”", "accuracy on the photos it chooses to answer", label, slider, readout,
       GD.el("div", { class: "legend" }, arms.map((arm) => GD.el("span", {}, GD.el("i", { class: "key line", style: `--c:var(--${arm})` }), GD.genName(arm)))),
@@ -59,7 +61,7 @@ GD.register("trust", {
       `bars on the dashed line are honest · ${GD.data.meta.eceBins} confidence bins, all seeds`,
       GD.el("div", { class: "grid cols-3" }, arms.map((arm) => {
         const model = GD.headline(arm);
-        return GD.el("div", {}, GD.el("h3", { text: `${GD.genName(arm)} · ${model.label}` }),
+        return GD.el("div", {}, GD.el("div", { class: "model-head" }, GD.gem(`var(--${arm})`), GD.el("h3", { text: `${GD.genName(arm)} · ${model.label}` })),
           GD.el("div", { class: "muted", text: `calibration error ${GD.pct(model.stats.test.ece)} (lower is better)` }),
           GD.chartBox(`reliability ${arm}`, (box) => GD.reliability(box, model.calibration, `var(--${arm})`, `reliability of ${model.label}`)));
       })),

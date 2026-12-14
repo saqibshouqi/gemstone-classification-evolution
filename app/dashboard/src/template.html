@@ -4,24 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gemstone Classification Evolution · Findings</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3h12l4 6-10 12L2 9z' fill='%2300b894'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3h12l4 6-10 12L2 9z' fill='%2300b894'/%3E%3Cpath d='M2 9h20M9 3 7 9l5 12 5-12-2-6' fill='none' stroke='%23fff' stroke-opacity='.7'/%3E%3C/svg%3E">
 <style>
 /*__STYLES__*/
 </style>
 </head>
 <body>
 <noscript><div class="notice">Charts need JavaScript. The headline numbers below are still correct.</div></noscript>
+<!--__SPRITE__-->
+<div class="progress" aria-hidden="true"><i id="progress"></i></div>
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z" fill="#00b894"/><path d="M2 9h20M6 3l3 6 3 12 3-12 3-6M9 9l3-6 3 6" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1"/></svg>
-      <div><strong>Gemstone Classification</strong><span>Three generations, one benchmark</span></div>
+      <span class="logo"><svg class="gem g3" aria-hidden="true"><use href="#gem"/></svg></span>
+      <div><strong>Gemstone Classification</strong><small>Three generations, one benchmark</small></div>
     </div>
     <nav id="nav" aria-label="Sections"></nav>
     <div class="side-foot">
-      <button type="button" id="btn-theme" title="Light or dark (T)"><span class="ico">◐</span><span class="lbl">Theme</span></button>
-      <button type="button" id="btn-full" title="Full screen (F)"><span class="ico">⛶</span><span class="lbl">Full screen</span></button>
-      <button type="button" id="btn-help" title="Keyboard shortcuts (?)"><span class="ico">?</span><span class="lbl">Shortcuts</span></button>
+      <button type="button" id="btn-theme" title="Light or dark (T)"><svg class="ico" aria-hidden="true"><use href="#i-theme"/></svg><span class="lbl">Theme</span></button>
+      <button type="button" id="btn-full" title="Full screen (F)"><svg class="ico" aria-hidden="true"><use href="#i-full"/></svg><span class="lbl">Full screen</span></button>
+      <button type="button" id="btn-help" title="Keyboard shortcuts (?)"><svg class="ico" aria-hidden="true"><use href="#i-help"/></svg><span class="lbl">Shortcuts</span></button>
+      <div class="status" title="The numbers were checked against the result files when this page was built. It needs no internet."><i></i><span>Offline · data checked</span></div>
     </div>
   </aside>
   <main id="main">

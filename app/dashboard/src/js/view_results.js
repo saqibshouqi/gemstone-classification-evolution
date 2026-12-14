@@ -101,7 +101,7 @@ GD.register("results", {
         return GD.el("tr", {},
           GD.el("td", {}, GD.el("i", { class: "swatch", style: `--c:${GD.colour(m)}` }), m.label, " ", GD.data.headline[m.arm] === m.id && GD.el("span", { class: "chip neutral", text: "headline" })),
           GD.el("td", { text: columns[1][2](m) }), GD.el("td", { text: GD.modeName(m.mode) }),
-          GD.el("td", { class: "num", text: `${GD.num(s.top1)} ± ${GD.num(s.top1sd)}` }),
+          GD.el("td", { class: "num meter", style: `--c:${GD.colour(m)};--v:${GD.num(s.top1)}%`, text: `${GD.num(s.top1)} ± ${GD.num(s.top1sd)}` }),
           GD.el("td", { class: "num", text: `${GD.num(s.lo)}–${GD.num(s.hi)}` }),
           GD.el("td", { class: "num", text: GD.num(s.top5) }), GD.el("td", { class: "num", text: GD.num(s.f1) }),
           GD.el("td", { class: "num", text: GD.num(s.ece) }));
