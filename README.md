@@ -8,7 +8,8 @@ and evaluator are shared by all method packages.
 
     configs/                    Shared protocol and review thresholds
     data/manifests/             Selected source-file manifests (paths only)
-    docs/                       Protocol, provenance, team contracts, AI-use log
+    app/                        Offline viva dashboard and demo notes
+    docs/                       Protocol, provenance, team contracts
     src/gemstone_trends/         Shared data and scoreboard code
     src/g1/ src/g2/ src/g3/  src/g3-II   Stable method-package boundaries
     scripts/                    Thin command-line entry points
@@ -55,6 +56,13 @@ For each final test prediction file, the evaluator writes both full-test and
 test_no_dup scores. The latter drops test images whose high-confidence
 duplicate group also contains a training image; the full-test result remains
 available alongside it.
+
+## Viva dashboard
+
+`app/dashboard/gemstone_dashboard.html` shows the results of all three
+generations in one offline page: open it in Chrome or Edge. For the viva copy
+with test photos, run `python scripts/build_dashboard.py --viva`. See
+[app/dashboard/README.md](app/dashboard/README.md).
 
 ## G1: 2015 rebuild
 

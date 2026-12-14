@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gemstone Classification Evolution · Findings</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3h12l4 6-10 12L2 9z' fill='%2300b894'/%3E%3C/svg%3E">
+<style>
+/*__STYLES__*/
+</style>
+</head>
+<body>
+<noscript><div class="notice">Charts need JavaScript. The headline numbers below are still correct.</div></noscript>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z" fill="#00b894"/><path d="M2 9h20M6 3l3 6 3 12 3-12 3-6M9 9l3-6 3 6" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1"/></svg>
+      <div><strong>Gemstone Classification</strong><span>Three generations, one benchmark</span></div>
+    </div>
+    <nav id="nav" aria-label="Sections"></nav>
+    <div class="side-foot">
+      <button type="button" id="btn-theme" title="Light or dark (T)"><span class="ico">◐</span><span class="lbl">Theme</span></button>
+      <button type="button" id="btn-full" title="Full screen (F)"><span class="ico">⛶</span><span class="lbl">Full screen</span></button>
+      <button type="button" id="btn-help" title="Keyboard shortcuts (?)"><span class="ico">?</span><span class="lbl">Shortcuts</span></button>
+    </div>
+  </aside>
+  <main id="main">
+    <section class="view active" id="view-overview">
+<!--__OVERVIEW__-->
+    </section>
+    <section class="view" id="view-results"></section>
+    <section class="view" id="view-gaps"></section>
+    <section class="view" id="view-trust"></section>
+    <section class="view" id="view-errors"></section>
+    <section class="view" id="view-helps"></section>
+    <section class="view" id="view-method"></section>
+  </main>
+</div>
+<div id="tooltip" role="tooltip" hidden></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<div id="lightbox" hidden><button type="button" aria-label="Close">×</button><img alt="Enlarged figure"></div>
+<div id="help" hidden>
+  <div class="help-box" role="dialog" aria-label="Keyboard shortcuts">
+    <h2>Keyboard shortcuts</h2>
+    <dl>
+      <dt><kbd>→</kbd> <kbd>PageDown</kbd></dt><dd>Next section (works with a presenter clicker)</dd>
+      <dt><kbd>←</kbd> <kbd>PageUp</kbd></dt><dd>Previous section</dd>
+      <dt><kbd>1</kbd> to <kbd>7</kbd></dt><dd>Jump to a section</dd>
+      <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Previous or next photo in the explorer</dd>
+      <dt><kbd>F</kbd></dt><dd>Full screen</dd>
+      <dt><kbd>T</kbd></dt><dd>Light or dark</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Close this window</dd>
+    </dl>
+    <p class="muted">To enlarge everything for a projector, use Ctrl and + in the browser.</p>
+  </div>
+</div>
+<script type="application/json" id="data">__DATA__</script>
+<script type="application/json" id="photos">__PHOTOS__</script>
+<script>
+/*__SCRIPTS__*/
+</script>
+</body>
+</html>
