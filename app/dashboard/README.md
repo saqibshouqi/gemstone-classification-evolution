@@ -1,16 +1,31 @@
 # Viva dashboard
 
-One HTML file that shows the results of all three generations. It needs no
-server and no internet: open it by double-clicking.
+**Open it in a browser: <https://saqibshouqi.github.io/gemstone-classification-evolution/>**
+
+One HTML file that shows the results of all three generations. A downloaded copy
+needs no server and no internet: open it by double-clicking.
 
 | File | Photos | Use |
 |---|---|---|
 | `gemstone_dashboard.html` | none | committed; safe to share |
-| `local/gemstone_dashboard_viva.html` | test photos and Grad-CAM | build it yourself for the viva; never commit or send it |
+| `local/gemstone_dashboard_viva.html` | test photos and Grad-CAM | build it yourself for the viva; Git ignores it |
 
-The dataset has no redistribution licence
-([data_provenance.md](../../docs/data_provenance.md)), so anything containing its
-photos stays on our own machines. Git ignores `app/dashboard/local/`.
+The public link above is the copy with photos, served from the `gh-pages`
+branch. The dataset lists no licence
+([data_provenance.md](../../docs/data_provenance.md)), so take the public copy
+down if asked: `git push origin --delete gh-pages`.
+
+## Update the public copy
+
+After rebuilding the viva copy (below), from the repository root:
+
+    git fetch origin gh-pages
+    git worktree add ../dashboard-pages gh-pages
+    git -C ../dashboard-pages pull origin gh-pages
+    cp app/dashboard/local/gemstone_dashboard_viva.html ../dashboard-pages/index.html
+    git -C ../dashboard-pages commit -am "Update the public dashboard"
+    git -C ../dashboard-pages push origin gh-pages
+    git worktree remove ../dashboard-pages
 
 ## Build the viva copy
 

@@ -59,6 +59,8 @@ available alongside it.
 
 ## Viva dashboard
 
+Open it in a browser: <https://saqibshouqi.github.io/gemstone-classification-evolution/>
+
 `app/dashboard/gemstone_dashboard.html` shows the results of all three
 generations in one offline page: open it in Chrome or Edge. For the viva copy
 with test photos, run `python scripts/build_dashboard.py --viva`. See
