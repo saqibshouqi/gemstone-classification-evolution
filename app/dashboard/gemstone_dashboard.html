@@ -219,7 +219,8 @@ h3 { font: 700 13.5px/1.3 var(--display); margin: 0 0 4px; }
 
 /* controls */
 .controls { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-bottom: 0; }
-.ctl { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.ctl { display: flex; align-items: center; gap: 9px; min-width: 0; max-width: 100%; }
+.ctl select { min-width: 0; max-width: 100%; }
 .ctl > span { font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
 .seg { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 4px; border-radius: 13px; background: var(--neutral-bg); border: 1px solid var(--border); }
 .seg button { border: 0; background: transparent; padding: 5px 13px; border-radius: 9px; font-size: 13px; color: var(--text-2); font-weight: 550; transition: background .15s, color .15s; }
@@ -372,6 +373,7 @@ table.t { width: 100%; border-collapse: collapse; font-size: 13px; }
 .step + .step::before { content: ""; position: absolute; left: 20px; top: -13px; height: 12px; border-left: 2px dashed var(--border-strong); }
 .plain { list-style: none; margin: 4px 0 0; padding: 0; color: var(--text-2); }
 .plain li { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
+.plain li span { min-width: 0; overflow-wrap: anywhere; }
 .plain li .ico { width: 16px; height: 16px; margin-top: 2px; color: var(--good); }
 .plain.limits li .ico { color: var(--warn); }
 dl.gloss { margin: 0; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 7px 14px; font-size: 13px; }
@@ -489,6 +491,22 @@ kbd { border: 1px solid var(--border-strong); border-bottom-width: 2px; border-r
   .prob { margin-top: 5px; }
   .seg button { padding: 4px 12px; }
   .stack > .ctl > .seg button { padding: 5px 16px; }
+}
+/* phones: the side rail becomes a bar along the bottom, so the page gets the full width */
+@media screen and (max-width: 640px) {
+  :root { --side: 0px; }
+  .app { display: block; }
+  .sidebar { position: fixed; top: auto; bottom: 0; left: 0; right: 0; height: auto; z-index: 25; padding: 6px 8px; overflow: visible; }
+  .brand, .side-foot { display: none; }
+  #nav { flex-direction: row; }
+  #nav button { flex: 1; min-height: 44px; }
+  #nav button[aria-current="page"]::before { display: none; }
+  main { padding: 14px 12px 76px; }
+  #toast { bottom: 72px; }
+  .ex-head { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .photo { width: 160px; height: 160px; }
+  dl.gloss { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  dl.gloss dd { margin-bottom: 8px; }
 }
 @media print {
   @page { size: A4 landscape; margin: 9mm; }
@@ -817,6 +835,7 @@ GD.setTheme = (theme) => {
 };
 GD.toggleTheme = () => GD.setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 GD.toggleFullscreen = () => {
+  if (!document.documentElement.requestFullscreen) return; /* iPhones have no full screen for pages */
   const request = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
   if (request && request.catch) request.catch(() => { /* not allowed here */ });
 };
@@ -845,7 +864,9 @@ GD.init = function () {
     type: "button", "data-view": id, title: GD.views[id].nav, onclick: () => GD.go(id),
   }, GD.icon(GD.ICON_FOR[id]), GD.el("span", { class: "nav-text", text: GD.views[id].nav }), GD.el("span", { class: "nav-key", text: index + 1 }))));
   GD.$("#btn-theme").addEventListener("click", GD.guard(GD.toggleTheme));
-  GD.$("#btn-full").addEventListener("click", GD.guard(GD.toggleFullscreen));
+  const full = GD.$("#btn-full");
+  if (document.documentElement.requestFullscreen) full.addEventListener("click", GD.guard(GD.toggleFullscreen));
+  else full.remove();
   GD.$("#btn-help").addEventListener("click", () => { GD.$("#help").hidden = false; });
   GD.$("#help").addEventListener("click", (event) => { if (event.target.id === "help") GD.closeOverlays(); });
   GD.$("#lightbox").addEventListener("click", () => GD.closeOverlays());

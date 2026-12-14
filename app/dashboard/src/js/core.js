@@ -235,6 +235,7 @@ GD.setTheme = (theme) => {
 };
 GD.toggleTheme = () => GD.setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 GD.toggleFullscreen = () => {
+  if (!document.documentElement.requestFullscreen) return; /* iPhones have no full screen for pages */
   const request = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
   if (request && request.catch) request.catch(() => { /* not allowed here */ });
 };
@@ -263,7 +264,9 @@ GD.init = function () {
     type: "button", "data-view": id, title: GD.views[id].nav, onclick: () => GD.go(id),
   }, GD.icon(GD.ICON_FOR[id]), GD.el("span", { class: "nav-text", text: GD.views[id].nav }), GD.el("span", { class: "nav-key", text: index + 1 }))));
   GD.$("#btn-theme").addEventListener("click", GD.guard(GD.toggleTheme));
-  GD.$("#btn-full").addEventListener("click", GD.guard(GD.toggleFullscreen));
+  const full = GD.$("#btn-full");
+  if (document.documentElement.requestFullscreen) full.addEventListener("click", GD.guard(GD.toggleFullscreen));
+  else full.remove();
   GD.$("#btn-help").addEventListener("click", () => { GD.$("#help").hidden = false; });
   GD.$("#help").addEventListener("click", (event) => { if (event.target.id === "help") GD.closeOverlays(); });
   GD.$("#lightbox").addEventListener("click", () => GD.closeOverlays());
