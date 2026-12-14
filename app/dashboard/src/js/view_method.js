@@ -8,6 +8,8 @@ GD.register("method", {
   draw(root) {
     const meta = GD.data.meta;
     const inside = GD.data.reference.anchor.filter((a) => a.inside).length;
+    const forest = GD.headline("g2").stats.test.top1;
+    const frozen = Math.max(0, ...GD.data.models.filter((m) => m.family === "g2deep").map((m) => m.stats.test.top1));
 
     root.appendChild(GD.el("div", { class: "grid cols-3" }, ["g1", "g2", "g3"].map((arm) => {
       const g = GD.data.generations[arm];
@@ -25,7 +27,8 @@ GD.register("method", {
         item("Headline results for 2015 and 2022 use label-free masks, so no true class leaks into the input."))),
       GD.card("What this cannot show", null, GD.el("ul", { class: "plain" },
         item(`Only ${meta.test} test photos, 4–5 per class: small differences are noise.`),
-        item("The headline models are also the strongest variants on the test set, so read them as slightly optimistic."),
+        item("The headline models were chosen with the test scores in view, so read their accuracy as slightly optimistic."),
+        frozen > forest && item(`The 2022 headline is the Random Forest, the paper's best model. In our rebuild its frozen ResNet baselines score higher (up to ${GD.num(frozen)}% against ${GD.num(forest)}%).`),
         item(`Our 2022 rebuild matches the paper on ${inside} of ${GD.data.reference.anchor.length} reference rows, so it is a partial reproduction.`),
         item("The 2025 networks were trained on Colab; their weights are not in the repository, so this page shows stored predictions."),
         item("Speed, model size and robustness to new lighting or backgrounds were not measured.")))));
