@@ -8,7 +8,8 @@ and evaluator are shared by all method packages.
 
     configs/                    Shared protocol and review thresholds
     data/manifests/             Selected source-file manifests (paths only)
-    docs/                       Protocol, provenance, team contracts, AI-use log
+    app/                        Offline viva dashboard and demo notes
+    docs/                       Protocol, provenance, team contracts
     src/gemstone_trends/         Shared data and scoreboard code
     src/g1/ src/g2/ src/g3/  src/g3-II   Stable method-package boundaries
     scripts/                    Thin command-line entry points
@@ -55,6 +56,13 @@ For each final test prediction file, the evaluator writes both full-test and
 test_no_dup scores. The latter drops test images whose high-confidence
 duplicate group also contains a training image; the full-test result remains
 available alongside it.
+
+## Viva dashboard
+
+`app/dashboard/gemstone_dashboard.html` shows the results of all three
+generations in one offline page: open it in Chrome or Edge. For the viva copy
+with test photos, run `python scripts/build_dashboard.py --viva`. See
+[app/dashboard/README.md](app/dashboard/README.md).
 
 ## G1: 2015 rebuild
 
@@ -119,9 +127,8 @@ docs/g2_reproduction_report.md. Regenerate the report after evaluation with:
     python scripts/evaluate.py
     python scripts/render_g2_report.py
 
-See docs/experiment_protocol.md for the split and prediction contracts,
-docs/data_provenance.md for dataset limits, and docs/ai_usage_log.md for the
-coursework production record.
+See docs/experiment_protocol.md for the split and prediction contracts and
+docs/data_provenance.md for dataset limits.
 
 ## G3-II: fine-tuned deep networks (`src/g3-II/g3_train.py`)
 

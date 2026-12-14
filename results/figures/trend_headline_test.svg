@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="420" viewBox="0 0 600 420">
+<rect width="100%" height="100%" fill="white"/>
+<text x="300.0" y="22" text-anchor="middle" font-family="sans-serif" font-size="16">Top-1 accuracy, one agreed model per generation (test)</text>
+<line x1="70" y1="350.0" x2="550" y2="350.0" stroke="#e5e7eb"/>
+<text x="60" y="354.0" text-anchor="end" font-family="sans-serif" font-size="11">0%</text>
+<line x1="70" y1="288.0" x2="550" y2="288.0" stroke="#e5e7eb"/>
+<text x="60" y="292.0" text-anchor="end" font-family="sans-serif" font-size="11">20%</text>
+<line x1="70" y1="226.0" x2="550" y2="226.0" stroke="#e5e7eb"/>
+<text x="60" y="230.0" text-anchor="end" font-family="sans-serif" font-size="11">40%</text>
+<line x1="70" y1="164.0" x2="550" y2="164.0" stroke="#e5e7eb"/>
+<text x="60" y="168.0" text-anchor="end" font-family="sans-serif" font-size="11">60%</text>
+<line x1="70" y1="102.0" x2="550" y2="102.0" stroke="#e5e7eb"/>
+<text x="60" y="106.0" text-anchor="end" font-family="sans-serif" font-size="11">80%</text>
+<line x1="70" y1="40.0" x2="550" y2="40.0" stroke="#e5e7eb"/>
+<text x="60" y="44.0" text-anchor="end" font-family="sans-serif" font-size="11">100%</text>
+<line x1="130" y1="171.6" x2="130" y2="137.1" stroke="#257de0" stroke-width="2"/>
+<circle cx="130" cy="154.4" r="7" fill="#257de0"/>
+<text x="144" y="158.4" font-family="sans-serif" font-size="13">63.1%</text>
+<text x="130" y="372" text-anchor="middle" font-family="sans-serif" font-size="12">G1 · 2015</text>
+<text x="130" y="388" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#4b5563">hh16-rings400</text>
+<line x1="310" y1="163.1" x2="310" y2="130.4" stroke="#f47230" stroke-width="2"/>
+<circle cx="310" cy="146.8" r="7" fill="#f47230"/>
+<text x="324" y="150.8" font-family="sans-serif" font-size="13">65.6%</text>
+<text x="310" y="372" text-anchor="middle" font-family="sans-serif" font-size="12">G2 · 2022</text>
+<text x="310" y="388" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#4b5563">rf</text>
+<line x1="490" y1="125.4" x2="490" y2="95.2" stroke="#00b894" stroke-width="2"/>
+<circle cx="490" cy="110.3" r="7" fill="#00b894"/>
+<text x="504" y="114.3" font-family="sans-serif" font-size="13">77.3%</text>
+<text x="490" y="372" text-anchor="middle" font-family="sans-serif" font-size="12">G3 · 2025</text>
+<text x="490" y="388" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#4b5563">mobilenetv2</text>
+<text x="300.0" y="408" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#4b5563">Point = mean over seeds; bar = mean 95% bootstrap interval.</text>
+</svg>

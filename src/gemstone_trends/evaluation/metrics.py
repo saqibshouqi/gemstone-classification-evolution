@@ -120,3 +120,30 @@ def exact_mcnemar(
         binomtest(min(a_only, b_only), n=discordant, p=0.5, alternative="two-sided").pvalue
     )
     return a_only, b_only, p_value
+
+
+def paired_bootstrap_difference(
+    correct_a: np.ndarray,
+    correct_b: np.ndarray,
+    *,
+    resamples: int = 1000,
+    seed: int = 0,
+) -> tuple[float, float, float]:
+    """Accuracy of b minus accuracy of a on the same images, with a 95% percentile interval.
+
+    Inputs are per-image correctness. A 2-D input (seeds x images) is averaged over seeds first,
+    so images stay the unit that is resampled.
+    """
+    left = np.asarray(correct_a, dtype=np.float64)
+    right = np.asarray(correct_b, dtype=np.float64)
+    if left.shape != right.shape:
+        raise ValueError("Paired bootstrap inputs must have the same shape.")
+    if left.ndim == 2:
+        left, right = left.mean(axis=0), right.mean(axis=0)
+    if left.ndim != 1 or len(left) == 0 or resamples <= 0:
+        raise ValueError("Paired bootstrap needs non-empty 1-D or 2-D data and a positive resample count.")
+    difference = right - left
+    rng = np.random.default_rng(seed)
+    sample_indices = rng.integers(0, len(difference), size=(resamples, len(difference)))
+    lower, upper = np.quantile(difference[sample_indices].mean(axis=1), [0.025, 0.975])
+    return float(difference.mean()), float(lower), float(upper)

@@ -1,0 +1,15 @@
+# Top-1 accuracy (%) as reported in the papers, taken from the team's implementation design
+# document. The dashboard shows them for context only; they are not re-measured here.
+anchor_2022:   # Chow and Reyes-Aldasoro (2022), same 68-class split
+  - {arm: g2, model: rf, mode: labelfree, top1: 69.4}
+  - {arm: g2, model: lr, mode: labelfree, top1: 68.7}
+  - {arm: g2, model: svm, mode: labelfree, top1: 66.9}
+  - {arm: g3, model: resnet50, mode: rgb, top1: 63.4}
+  - {arm: g2, model: nb, mode: labelfree, top1: 62.7}
+  - {arm: g3, model: resnet18, mode: rgb, top1: 62.0}
+  - {arm: g2, model: lda, mode: labelfree, top1: 59.9}
+  - {arm: g2, model: knn, mode: labelfree, top1: 54.6}
+  - {arm: g2, model: dt, mode: labelfree, top1: 46.5}
+kamatar_2025:  # Kamatar et al. (2025); only the two figures the paper reports consistently
+  - {arm: g3, model: densenet169, mode: rgb, top1: 99.02}
+  - {arm: g3, model: mobilenetv2, mode: rgb, top1: 96.87}

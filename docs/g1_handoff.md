@@ -49,7 +49,6 @@ What this showed: the ladder order (all pixels < rings < committee) holds, small
    - `final --mode published --seeds 0 1 2 3 4` (30 to 60 min). Run it only once the settings are fixed: it reads the test set. Add `--oof` only if the team needs out-of-fold rows (it repeats the cross-validation for every seed).
 6. Label-free masks: when the team's `masks/labelfree` exists, run `final --mode labelfree`. Until then `--mode labelfree-g1seg` uses my approximate stand-in segmenter (follows the 2022 paper's description, not the authors' notebook). Label it as an approximation if used.
 7. Validate with `python scripts/check_predictions.py`, get official numbers from `python scripts/evaluate.py`, and move G1 tables to `results/tables/g1/` to match G2's layout. Delete or relabel the stand-in tables in `results/tables/g1_standin_split/` once the real ones exist.
-8. Add a G1 entry to `docs/ai_usage_log.md` if the coursework requires declaring AI help.
 
 ## Known issues and notes
 

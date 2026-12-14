@@ -37,5 +37,4 @@ historical and a recent implementation, the report is limited to 20 A4 pages,
 and the group presents a viva while students are assessed individually. The
 brief also allows full GenAI use and asks for a record of prompts and use.
 Those assessment requirements are documented here but do not expand this
-request into implementing all three model arms or writing the report. The
-current AI-use record is in docs/ai_usage_log.md.
+request into implementing all three model arms or writing the report.
