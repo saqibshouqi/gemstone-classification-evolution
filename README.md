@@ -7,7 +7,7 @@ Methods from 2015, 2022 and 2025, compared on one benchmark with one evaluator.
 
 [![Live dashboard](https://img.shields.io/badge/Open_the_live_dashboard-6D4AFF?style=for-the-badge)](https://saqibshouqi.github.io/gemstone-classification-evolution/)
 
-![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
+![Python 3.11 or 3.12](https://img.shields.io/badge/python-3.11_%7C_3.12-3776AB)
 ![68 classes](https://img.shields.io/badge/classes-68-0F9D7A)
 ![2,042 training and 284 test photos](https://img.shields.io/badge/photos-2%2C042_train_%C2%B7_284_test-555555)
 ![5 seeds per model](https://img.shields.io/badge/seeds-5_per_model-555555)
@@ -125,7 +125,7 @@ The public copy includes thumbnails of the test photos; the copy committed here 
 
 ## Quick start
 
-Reproduce every score and the dashboard from the committed predictions. No image dataset or GPU is needed.
+Reproduce every score and the dashboard from the committed predictions with Python 3.11 or 3.12. No image dataset or GPU is needed.
 
 ```powershell
 git clone https://github.com/saqibshouqi/gemstone-classification-evolution.git
@@ -139,7 +139,7 @@ python scripts/evaluate.py          # tables and figures in results/
 python scripts/build_dashboard.py   # app/dashboard/gemstone_dashboard.html
 ```
 
-On macOS or Linux, create the environment with `python3 -m venv .venv && source .venv/bin/activate`. On Windows, Git may list the regenerated files as modified because of line endings alone.
+On macOS or Linux, create the environment with `python3.12 -m venv .venv && source .venv/bin/activate`. On Windows, Git may list the regenerated files as modified because of line endings alone.
 
 <details>
 <summary><b>Run the tests</b></summary>
