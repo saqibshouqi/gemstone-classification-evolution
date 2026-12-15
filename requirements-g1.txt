@@ -1,4 +1,4 @@
-# Lower bounds from the versions G1 was tested with (Python 3.13). Pin with `pip freeze` once your team's environment works.
+# Lower bounds from the versions G1 was tested with (Python 3.13).
 numpy>=2.0
 scipy>=1.11
 pandas>=2.0

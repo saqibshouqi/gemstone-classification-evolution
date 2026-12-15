@@ -270,9 +270,9 @@ foreach ($m in "densenet169","convnext_small","mobilenet_v2") {
 foreach ($s in 0..4) { python src/g3-II/g3_train.py --model convnext_small --cbam --seed $s }
 ```
 
-Models: `densenet169`, `convnext_small`, `mobilenet_v2` and `densenet201`. Options: `--seed`, `--val_fold` (0 to 4), `--img_root` (default `data/images`), `--bs` (32), `--epochs_a` (5), `--epochs_b` (25), `--patience` (5).
+Models: `densenet169`, `convnext_small`, `mobilenet_v2` and `densenet201`. Options: `--seed`, `--val_fold` (0 to 4), `--img_root` (default `data/images`), `--bs` (32), `--epochs_a` (10), `--epochs_b` (40), `--patience` (8).
 
-Stage A trains only the new 68-way head. Stage B also unfreezes the deepest layers, with early stopping on validation loss. DenseNet and ConvNeXt use SGD, MobileNetV2 uses RMSprop. Input is 224 × 224 RGB with ImageNet normalisation; augmentation is crop, flip, rotation and brightness/contrast jitter, with no hue or saturation jitter. One training fold is held out for validation, and the test set is scored once with the model chosen on validation.
+Stage A trains only the new 68-way head (and the CBAM block, if used). Stage B also unfreezes the deepest layers, with early stopping on validation accuracy. DenseNet and ConvNeXt use SGD, MobileNetV2 uses RMSprop. Input is 224 × 224 RGB with ImageNet normalisation; augmentation is crop, flip, rotation, brightness/contrast jitter and random erasing, with no hue or saturation jitter. One training fold is held out for validation, and the test set is scored once with the model chosen on validation.
 
 Output:
 
