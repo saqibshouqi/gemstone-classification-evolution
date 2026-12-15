@@ -296,7 +296,7 @@ The `g3ii_` prefix keeps these files apart from `src/g3`. The shared scoreboard 
 ## Repository layout
 
 ```text
-app/          Dashboard (built page and sources) and demo notes
+app/          Dashboard (built page and sources)
 configs/      Shared protocol, headline models and review thresholds
 data/         Manifests of the selected source files (paths only)
 docs/         Protocol, provenance, method notes and team contracts
