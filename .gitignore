@@ -24,19 +24,15 @@ __pycache__/
 build/
 dist/
 
+# Local caches, synthetic test data and archives.
+cache/
+data_synth/
+*.zip
+
 # Local editor and environment files.
 .env
 .idea/
 .vscode/
-
-.venv/
-__pycache__/
-*.pyc
-masks/
-cache/
-models/
-data_synth/
-*.zip
 
 # The viva copy of the dashboard embeds dataset photos, so it stays on the local machine.
 app/dashboard/local/
