@@ -194,9 +194,9 @@ python -m src.g1.run_g1 final --data-root . --mode labelfree --seeds 0 1 2 3 4 -
 python scripts/check_predictions.py results/preds/g1_hh16-rings400_labelfree_s0.csv
 ```
 
-Three images have an empty label-free mask and fall back to the whole image. Tables in `results/tables/g1_standin_split` came from an earlier stand-in split and are not comparable. A run with the published (oracle) masks has not been done.
+Three images have an empty label-free mask and fall back to the whole image. Runs with the published masks are also committed, as diagnostics only.
 
-See [docs/g1_implementation.md](docs/g1_implementation.md) for how the code maps to the paper and [docs/g1_handoff.md](docs/g1_handoff.md) for hand-off notes.
+See [docs/g1_implementation.md](docs/g1_implementation.md) for how the code maps to the paper.
 
 </details>
 
